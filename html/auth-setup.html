@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MSAL/SharePoint Authentication Setup Guide</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800" rel="stylesheet" />
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-4xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">MSAL/SharePoint Authentication Setup</h1>
+      <p class="text-gray-600">Configuration guide for Service Request Portal</p>
+    </div>
+
+    <!-- Current Configuration Status -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+      <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900">Current Configuration Status</h2>
+      </div>
+      <div class="px-6 py-4">
+        <div id="config-status" class="space-y-3">
+          <!-- Will be populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Azure AD Configuration Steps -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+      <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900">Azure AD App Registration Configuration</h2>
+      </div>
+      <div class="px-6 py-4">
+        <div class="space-y-6">
+          
+          <div class="border-l-4 border-blue-400 pl-4">
+            <h3 class="font-semibold text-gray-900 mb-2">Step 1: Redirect URIs</h3>
+            <p class="text-gray-700 mb-3">In Azure Portal → App Registrations → Your App → Authentication, add these redirect URIs:</p>
+            <div class="bg-gray-50 rounded p-3 font-mono text-sm space-y-1">
+              <div id="redirect-uris">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+          </div>
+
+          <div class="border-l-4 border-green-400 pl-4">
+            <h3 class="font-semibold text-gray-900 mb-2">Step 2: Platform Configuration</h3>
+            <ul class="text-gray-700 space-y-1">
+              <li>• Platform type: <strong>Single-page application (SPA)</strong></li>
+              <li>• Enable: <strong>Access tokens</strong> and <strong>ID tokens</strong></li>
+              <li>• Allow public client flows: <strong>Yes</strong></li>
+              <li>• Logout URL: Same as redirect URIs (optional)</li>
+            </ul>
+          </div>
+
+          <div class="border-l-4 border-yellow-400 pl-4">
+            <h3 class="font-semibold text-gray-900 mb-2">Step 3: API Permissions</h3>
+            <ul class="text-gray-700 space-y-1">
+              <li>• <strong>Microsoft Graph: Sites.ReadWrite.All</strong> (Delegated)</li>
+              <li>• <strong>Microsoft Graph: User.Read.All</strong> (Delegated)</li>
+              <li>• <strong>SharePoint: AllSites.FullControl</strong> (Delegated)</li>
+            </ul>
+            <p class="text-sm text-yellow-600 mt-2">⚠️ Admin consent may be required for these permissions</p>
+          </div>
+
+          <div class="border-l-4 border-purple-400 pl-4">
+            <h3 class="font-semibold text-gray-900 mb-2">Step 4: Supported Account Types</h3>
+            <p class="text-gray-700">Choose one:</p>
+            <ul class="text-gray-700 space-y-1 ml-4">
+              <li>• <strong>Single tenant:</strong> Accounts in this organizational directory only</li>
+              <li>• <strong>Multi-tenant:</strong> Accounts in any organizational directory</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Troubleshooting -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+      <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900">Common Issues & Solutions</h2>
+      </div>
+      <div class="px-6 py-4">
+        <div class="space-y-4">
+
+          <div class="bg-red-50 border border-red-200 rounded p-4">
+            <h4 class="font-semibold text-red-800 mb-2">AADSTS50011: Redirect URI mismatch</h4>
+            <p class="text-red-700 text-sm mb-2">The redirect URI in the request doesn't match configured URIs.</p>
+            <p class="text-red-600 text-sm"><strong>Solution:</strong> Add the exact redirect URI shown in the error to your Azure AD app registration.</p>
+          </div>
+
+          <div class="bg-yellow-50 border border-yellow-200 rounded p-4">
+            <h4 class="font-semibold text-yellow-800 mb-2">Popup blocked or closed</h4>
+            <p class="text-yellow-700 text-sm mb-2">Browser is blocking authentication popups.</p>
+            <p class="text-yellow-600 text-sm"><strong>Solution:</strong> This app now uses redirect flow by default to avoid popup issues.</p>
+          </div>
+
+          <div class="bg-blue-50 border border-blue-200 rounded p-4">
+            <h4 class="font-semibold text-blue-800 mb-2">AADSTS65001: Consent required</h4>
+            <p class="text-blue-700 text-sm mb-2">Admin consent is required for the requested permissions.</p>
+            <p class="text-blue-600 text-sm"><strong>Solution:</strong> Contact your Azure AD administrator to grant consent for the required permissions.</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+      <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900">Actions</h2>
+      </div>
+      <div class="px-6 py-4">
+        <div class="flex flex-wrap gap-3">
+          <a href="index.html" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Back to Application
+          </a>
+          <button onclick="testAuthentication()" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            Test Authentication
+          </button>
+          <button onclick="clearCache()" class="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Clear Cache
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="../js/main.js"></script>
+  <script>
+    // Populate configuration status
+    document.addEventListener('DOMContentLoaded', () => {
+      updateConfigStatus();
+      updateRedirectURIs();
+    });
+
+    function updateConfigStatus() {
+      const statusDiv = document.getElementById('config-status');
+      const items = [
+        { 
+          label: 'Client ID', 
+          value: window.config?.clientId || 'Not configured',
+          valid: window.config?.clientId && isGuid(window.config.clientId)
+        },
+        { 
+          label: 'Tenant ID', 
+          value: window.config?.tenantId || 'Not configured',
+          valid: window.config?.tenantId && (isValidTenant(window.config.tenantId))
+        },
+        { 
+          label: 'MSAL Instance', 
+          value: window.msalInstance ? 'Available' : 'Not available',
+          valid: !!window.msalInstance
+        },
+        { 
+          label: 'Current URL', 
+          value: window.location.href,
+          valid: true
+        }
+      ];
+
+      statusDiv.innerHTML = items.map(item => `
+        <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+          <span class="text-gray-600 font-medium">${item.label}:</span>
+          <div class="flex items-center">
+            <code class="bg-gray-100 px-2 py-1 rounded text-sm mr-2 max-w-md truncate">${item.value}</code>
+            <div class="w-4 h-4 rounded-full ${item.valid ? 'bg-green-400' : 'bg-red-400'}"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateRedirectURIs() {
+      const redirectDiv = document.getElementById('redirect-uris');
+      const currentOrigin = window.location.origin;
+      
+      // Always show localhost variants for development (Azure AD compatible)
+      const uris = [
+        `${currentOrigin.replace('127.0.0.1', 'localhost')}/html/index.html`,
+        `${currentOrigin.replace('127.0.0.1', 'localhost')}/`,
+        'http://localhost:5500/html/index.html',
+        'http://localhost:5500/',
+        'https://yourdomain.com/html/index.html',
+        'https://yourdomain.com/'
+      ];
+      
+      // Remove duplicates
+      const uniqueUris = [...new Set(uris)];
+      
+      redirectDiv.innerHTML = uniqueUris.map((uri, index) => {
+        const isRequired = index < 2 || uri.includes('localhost:5500');
+        const badgeClass = isRequired ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800';
+        const badge = isRequired ? 'Required' : 'Optional';
+        
+        return `
+          <div class="flex items-center justify-between py-1">
+            <span class="text-blue-600 font-mono text-sm">${uri}</span>
+            <span class="text-xs px-2 py-1 rounded-full ${badgeClass}">${badge}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function testAuthentication() {
+      if (!window.msalInstance) {
+        alert('MSAL instance not available. Please check your configuration.');
+        return;
+      }
+
+      try {
+        const accounts = window.msalInstance.getAllAccounts();
+        if (accounts.length > 0) {
+          alert(`Already signed in as: ${accounts[0].name || accounts[0].username}`);
+        } else {
+          alert('No active session. Click OK to redirect to sign-in page.');
+          await window.msalLogin();
+        }
+      } catch (error) {
+        alert(`Authentication test failed: ${error.message}`);
+      }
+    }
+
+    function clearCache() {
+      if (window.msalInstance) {
+        window.msalInstance.clearCache();
+      }
+      
+      // Clear session storage
+      sessionStorage.clear();
+      
+      alert('Cache cleared successfully. The page will now reload.');
+      window.location.reload();
+    }
+
+    // Helper functions (duplicated from main.js for standalone use)
+    function isGuid(s) {
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s);
+    }
+
+    function isValidTenant(t) {
+      const validTenants = new Set(['common','organizations','consumers']);
+      return !!t && (validTenants.has(t) || isGuid(t) || /\.onmicrosoft\.com$/i.test(t));
+    }
+  </script>
+
+</body>
+</html>

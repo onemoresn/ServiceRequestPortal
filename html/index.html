@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service Request System</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- MSAL Browser with multiple CDN fallbacks -->
+  <script src="../js/msal-loader.js"></script>
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <!-- html2pdf.js for PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Secure Configuration -->
+  <script src="../js/config.js"></script>
+  <!-- Navigation Highlighting -->
+  <script src="../js/navigation.js"></script>
+  <!-- Settings Utilities -->
+
+</head>
+<body class="bg-gray-100 text-gray-900">
+  <!-- Page container -->
+  <div class="min-h-screen flex flex-col">
+    <!-- Header / Hero -->
+    <header class="bg-gray-100">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
+        <div class="flex justify-end gap-3 mb-4">
+          <button id="user-guide-btn" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 cursor-pointer" title="Download User Guide">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+              <path d="M11.25 4.533A9.707 9.707 0 0 0 6 3a9.735 9.735 0 0 0-3.25.555.75.75 0 0 0-.5.707v14.25a.75.75 0 0 0 1 .707A8.237 8.237 0 0 1 6 18.75c1.995 0 3.823.707 5.25 1.886V4.533ZM12.75 20.636A8.214 8.214 0 0 1 18 18.75c.966 0 1.89.166 2.75.47a.75.75 0 0 0 1-.708V4.262a.75.75 0 0 0-.5-.707A9.735 9.735 0 0 0 18 3a9.707 9.707 0 0 0-5.25 1.533v16.103Z" />
+            </svg>
+            User Guide
+          </button>
+          <div id="auth-btn" role="button" tabindex="0" data-action="sign-in" class="inline-flex items-center rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-black cursor-pointer">
+            Sign In
+          </div>
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-gray-900">Service Request System</h1>
+        <p class="mt-3 text-gray-600">Your one-stop solution for all service needs.</p>
+
+        <!-- Tabs -->
+        <div class="mt-8 inline-flex rounded-md shadow-sm isolate" role="tablist" aria-label="Views">
+          <button id="tab-user" role="tab" aria-selected="true"
+            class="relative inline-flex items-center px-4 py-2 text-sm font-semibold bg-blue-600 text-white ring-1 ring-inset ring-gray-300 rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+            Userform
+          </button>
+          <button id="tab-admin" role="tab" aria-selected="false"
+            class="relative -ml-px inline-flex items-center px-4 py-2 text-sm font-semibold bg-white text-gray-900 ring-1 ring-inset ring-gray-300 rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+            Admin
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="flex-1">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        <!-- Card -->
+        <section id="section-user" class="mx-auto max-w-3xl">
+          <div class="bg-white rounded-lg shadow-sm ring-1 ring-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200">
+              <h2 class="text-2xl font-bold text-gray-900">Submit Service Request</h2>
+            </div>
+            <!-- Configuration Error Message -->
+            <div id="config-error-alert" class="hidden mx-8 mt-6 p-4 rounded-md bg-red-50 border border-red-200">
+              <div class="flex">
+                <div class="flex-shrink-0">
+                  <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+                  </svg>
+                </div>
+                <div class="ml-3">
+                  <h3 class="text-sm font-medium text-red-800">Configuration Required</h3>
+                  <p class="mt-2 text-sm text-red-700">
+                    Service requests cannot be submitted until SharePoint list IDs are properly configured. 
+                    Please contact your administrator to configure the system settings.
+                  </p>
+                  <div class="mt-3">
+                    <button type="button" id="config-access-btn" class="text-sm font-medium text-red-800 underline hover:text-red-600">
+                      Access Settings (Admin Only)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <form id="request-form" class="px-8 pt-8 pb-6">
+              <label for="title" class="block text-sm font-medium text-gray-900">Title</label>
+              <input id="title" name="title" type="text" placeholder=""
+                class="mt-2 block w-full rounded-md border-0 bg-gray-100 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 h-14 text-lg px-4" />
+
+              <label for="category" class="mt-6 block text-sm font-medium text-gray-900">Category</label>
+              <select id="category" name="category"
+                class="mt-2 block w-full rounded-md border-0 bg-gray-100 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 h-14 text-lg px-4">
+                <option value="">Select a category...</option>
+                <option value="Procurement & Acquisitions">Procurement & Acquisitions</option>
+                <option value="Financial Management">Financial Management</option>
+                <option value="Travel & Transportation">Travel & Transportation</option>
+                <option value="Human Resources & Staffing">Human Resources & Staffing</option>
+                <option value="Budget & Payroll">Budget & Payroll</option>
+                <option value="Administrative Support">Administrative Support</option>
+                <option value="Other">Other</option>
+              </select>
+
+              <label for="task" class="mt-6 block text-sm font-medium text-gray-900">Task</label>
+              <select id="task" name="task"
+                class="mt-2 block w-full rounded-md border-0 bg-gray-100 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 h-14 text-lg px-4">
+                <option value="">Select a category first...</option>
+              </select>
+
+              <label for="desc" class="mt-6 block text-sm font-medium text-gray-900">Description</label>
+              <textarea id="desc" name="desc" rows="6" placeholder=""
+                class="mt-2 block w-full rounded-md border-0 bg-gray-100 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 text-base leading-7 px-4 py-3"></textarea>
+
+              <div class="mt-6 flex justify-end">
+                <button type="submit"
+                  class="inline-flex items-center justify-center rounded-md bg-blue-600 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                  Submit
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Admin Management Section -->
+        <section id="section-admin" class="mx-auto max-w-5xl hidden">
+          <div class="bg-white rounded-lg shadow-sm ring-1 ring-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+              <h2 class="text-2xl font-bold text-gray-900">Admin User Management</h2>
+              <button id="add-admin-btn" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5"><path d="M12 4.5a.75.75 0 0 1 .75.75v5.25h5.25a.75.75 0 0 1 0 1.5H12.75v5.25a.75.75 0 0 1-1.5 0V13.5H6a.75.75 0 0 1 0-1.5h5.25V5.25a.75.75 0 0 1 .75-.75Z"/></svg>
+                Add Admin User
+              </button>
+            </div>
+            
+            <!-- Configuration Panel -->
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+              <div class="max-w-md">
+                <label for="admin-list-id" class="block text-sm font-medium text-gray-900">Admin Users SharePoint List ID</label>
+                <input id="admin-list-id" type="text" placeholder="Enter SharePoint List ID for Admin Users" class="mt-2 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <p class="mt-1 text-xs text-gray-500">Create a SharePoint list for admin users and enter its ID here</p>
+              </div>
+            </div>
+            
+            <!-- Admin Users Table -->
+            <div class="px-6 py-6">
+              <div id="admin-users-container">
+                <div id="admin-loading" class="text-center text-gray-500 py-8">Loading admin users...</div>
+                <div id="admin-users-table" class="hidden">
+                  <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-300">
+                      <thead class="bg-gray-50">
+                        <tr>
+                          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Name</th>
+                          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Email</th>
+                          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Office</th>
+                          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Role</th>
+                          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Category</th>
+                          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-users-tbody" class="bg-white divide-y divide-gray-200">
+                        <!-- Dynamic content will be inserted here -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div id="admin-empty-state" class="hidden text-center text-gray-500 py-8">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                  <h3 class="mt-4 text-sm font-medium text-gray-900">No admin users found</h3>
+                  <p class="mt-1 text-sm text-gray-500">Get started by adding your first admin user.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer spacing to match screenshot vibe -->
+    <footer class="py-8"></footer>
+  </div>
+
+  <!-- Add Admin User Modal -->
+  <div id="admin-modal-overlay" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/30"></div>
+    <div class="absolute inset-0 flex items-start justify-center mt-24 px-4">
+      <div class="w-full max-w-md rounded-lg bg-white shadow-lg ring-1 ring-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-gray-900">Add Admin User</h3>
+          <button id="admin-modal-close" class="rounded-md px-2 py-1 text-sm text-gray-600 hover:bg-gray-100">Close</button>
+        </div>
+        <form id="admin-user-form" class="px-6 pt-5 pb-6 space-y-4">
+          <div>
+            <label for="admin-name" class="block text-sm font-medium text-gray-900">Name</label>
+            <input id="admin-name" type="text" required class="mt-1 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="Full name">
+          </div>
+          <div>
+            <label for="admin-email" class="block text-sm font-medium text-gray-900">Email</label>
+            <input id="admin-email" type="email" required class="mt-1 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="name@example.com">
+          </div>
+          <div>
+            <label for="admin-office" class="block text-sm font-medium text-gray-900">Office</label>
+            <input id="admin-office" type="text" required class="mt-1 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="Office location">
+          </div>
+          <div>
+            <label for="admin-role" class="block text-sm font-medium text-gray-900">Role</label>
+            <select id="admin-role" required class="mt-1 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="">Select a role...</option>
+              <option value="Admin">Admin</option>
+              <option value="Subject Matter Expert (SME)">Subject Matter Expert (SME)</option>
+            </select>
+          </div>
+          <div>
+            <label for="admin-category" class="block text-sm font-medium text-gray-900">Category <span class="text-xs text-gray-500">(Hold Ctrl/Cmd to select multiple)</span></label>
+            <select id="admin-category" multiple required class="mt-1 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" style="min-height: 120px;">
+              <option value="Procurement & Acquisitions">Procurement & Acquisitions</option>
+              <option value="Financial Management">Financial Management</option>
+              <option value="Travel & Transportation">Travel & Transportation</option>
+              <option value="Human Resources & Staffing">Human Resources & Staffing</option>
+              <option value="Budget & Payroll">Budget & Payroll</option>
+              <option value="Administrative Support">Administrative Support</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="pt-2 flex justify-end gap-3">
+            <button type="button" id="admin-cancel" class="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-100">Cancel</button>
+            <button type="submit" class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configuration Icon (bottom right corner) -->
+  <div id="config-icon" class="fixed bottom-4 right-4 z-40 cursor-pointer">
+    <div class="bg-gray-800 hover:bg-gray-700 text-white rounded-full p-3 shadow-lg transition-colors duration-200">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+        <path fill-rule="evenodd" d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 00-.986.57c-.166.115-.334.126-.45.083L6.3 5.508a1.875 1.875 0 00-2.282.819l-.922 1.597a1.875 1.875 0 00.432 2.385l.84.692c.095.078.17.229.154.43a7.598 7.598 0 000 1.139c.015.2-.059.352-.153.43l-.841.692a1.875 1.875 0 00-.432 2.385l.922 1.597a1.875 1.875 0 002.282.818l1.019-.382c.115-.043.283-.031.45.082.312.214.641.405.985.57.182.088.277.228.297.35l.178 1.071c.151.904.933 1.567 1.85 1.567h1.844c.916 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.114-.26.297-.349.344-.165.673-.356.985-.570.167-.114.335-.125.45-.082l1.02.382a1.875 1.875 0 002.28-.819l.923-1.597a1.875 1.875 0 00-.432-2.385l-.84-.692c-.095-.078-.17-.229-.154-.43a7.614 7.614 0 000-1.139c-.016-.2.059-.352.153-.43l.84-.692c.708-.582.891-1.59.433-2.385l-.922-1.597a1.875 1.875 0 00-2.282-.818l-1.02.382c-.114.043-.282.031-.449-.083a7.49 7.49 0 00-.985-.57c-.183-.087-.277-.227-.297-.348l-.179-1.072a1.875 1.875 0 00-1.85-1.567h-1.843zM12 15.75a3.75 3.75 0 100-7.5 3.75 3.75 0 000 7.5z" clip-rule="evenodd"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Configuration Password Modal -->
+  <div id="config-modal-overlay" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="absolute inset-0 flex items-center justify-center px-4">
+      <div class="w-full max-w-sm rounded-lg bg-white shadow-xl ring-1 ring-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+          <h3 class="text-lg font-semibold text-gray-900">Enter Configuration Password</h3>
+          <button id="config-modal-close" class="rounded-md px-2 py-1 text-sm text-gray-600 hover:bg-gray-100">×</button>
+        </div>
+        <form id="config-password-form" class="px-6 pt-5 pb-6">
+          <div>
+            <label for="config-password" class="block text-sm font-medium text-gray-900 mb-2">Password</label>
+            <input id="config-password" type="password" required class="w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="Enter password">
+          </div>
+          <div id="config-error-message" class="mt-2 text-sm text-red-600 hidden">Incorrect password. Please try again.</div>
+          <div class="pt-4 flex justify-end gap-3">
+            <button type="button" id="config-cancel" class="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-100">Cancel</button>
+            <button type="submit" class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Access Settings</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden User Guide Content for PDF Generation -->
+  <div id="user-guide-content" style="display: none;">
+    <div style="font-family: 'Inter', Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 40px; line-height: 1.6; color: #1f2937;">
+      <!-- Cover Page -->
+      <div style="text-align: center; margin-bottom: 0; padding: 200px 0; page-break-after: always;">
+        <h1 style="font-size: 48px; font-weight: 800; color: #111827; margin-bottom: 20px;">Service Request System</h1>
+        <h2 style="font-size: 28px; font-weight: 600; color: #6b7280; margin-bottom: 30px;">Complete User Guide</h2>
+        <p style="font-size: 16px; color: #9ca3af;">Version 1.0 | February 2026</p>
+      </div>
+
+      <!-- Table of Contents -->
+      <div style="margin-bottom: 60px; page-break-after: always;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">Table of Contents</h2>
+        <div style="margin-left: 20px; line-height: 1.8;">
+          <p style="margin: 8px 0;"><strong>1. Introduction</strong></p>
+          <p style="margin: 8px 0;"><strong>2. Getting Started</strong></p>
+          <p style="margin: 6px 0; margin-left: 20px;">2.1 System Requirements</p>
+          <p style="margin: 6px 0; margin-left: 20px;">2.2 Signing In</p>
+          <p style="margin: 8px 0;"><strong>3. Submitting Service Requests</strong></p>
+          <p style="margin: 6px 0; margin-left: 20px;">3.1 Creating a New Request</p>
+          <p style="margin: 6px 0; margin-left: 20px;">3.2 Request Categories</p>
+          <p style="margin: 8px 0;"><strong>4. Viewing Requests</strong></p>
+          <p style="margin: 6px 0; margin-left: 20px;">4.1 Requests Page Overview</p>
+          <p style="margin: 6px 0; margin-left: 20px;">4.2 Filtering Requests</p>
+          <p style="margin: 6px 0; margin-left: 20px;">4.3 Request Details</p>
+          <p style="margin: 8px 0;"><strong>5. Dashboard</strong></p>
+          <p style="margin: 6px 0; margin-left: 20px;">5.1 Overview & KPIs</p>
+          <p style="margin: 6px 0; margin-left: 20px;">5.2 Charts & Analytics</p>
+          <p style="margin: 6px 0; margin-left: 20px;">5.3 Agent Performance</p>
+          <p style="margin: 6px 0; margin-left: 20px;">5.4 Downloading Reports</p>
+          <p style="margin: 8px 0;"><strong>6. Admin Functions</strong></p>
+          <p style="margin: 6px 0; margin-left: 20px;">6.1 Admin User Management</p>
+          <p style="margin: 6px 0; margin-left: 20px;">6.2 Adding Admin Users</p>
+          <p style="margin: 6px 0; margin-left: 20px;">6.3 Editing Admin Users</p>
+          <p style="margin: 6px 0; margin-left: 20px;">6.4 Deleting Admin Users</p>
+          <p style="margin: 8px 0;"><strong>7. FAQs</strong></p>
+        </div>
+      </div>
+
+      <!-- 1. Introduction -->
+      <div style="margin-bottom: 50px; page-break-inside: avoid;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">1. Introduction</h2>
+        <p style="margin-bottom: 16px; font-size: 15px;">Welcome to the <strong>Service Request System</strong>, your comprehensive solution for managing service requests efficiently. This system streamlines the process of submitting, tracking, and resolving service requests across your organization.</p>
+        
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 28px; margin-bottom: 16px;">Key Features:</h3>
+        <ul style="margin-left: 30px; margin-bottom: 16px;">
+          <li style="margin-bottom: 10px;"><strong>User-Friendly Interface:</strong> Submit requests quickly with intuitive forms</li>
+          <li style="margin-bottom: 10px;"><strong>Real-Time Tracking:</strong> Monitor request status and progress</li>
+          <li style="margin-bottom: 10px;"><strong>Category-Based Organization:</strong> Seven specialized service categories</li>
+          <li style="margin-bottom: 10px;"><strong>Admin Management:</strong> Comprehensive user and request administration</li>
+          <li style="margin-bottom: 10px;"><strong>Analytics Dashboard:</strong> Visualize performance metrics and trends</li>
+          <li style="margin-bottom: 10px;"><strong>SharePoint Integration:</strong> Seamless data storage and retrieval</li>
+          <li style="margin-bottom: 10px;"><strong>Microsoft 365 Authentication:</strong> Secure single sign-on</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 28px; margin-bottom: 16px;">System Access Levels:</h3>
+        <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+          <p style="margin-bottom: 12px;"><strong>Regular Users:</strong> Can submit service requests, view their own requests, and track status</p>
+          <p style="margin-bottom: 0;"><strong>Admin Users:</strong> Can manage requests, assign tasks, manage users, access dashboard analytics, and configure system settings</p>
+        </div>
+      </div>
+
+      <!-- 2. Getting Started -->
+      <div style="margin-bottom: 50px; page-break-inside: avoid;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">2. Getting Started</h2>
+        
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-bottom: 16px;">2.1 System Requirements</h3>
+        <p style="margin-bottom: 16px;">To use the Service Request System, you need:</p>
+        <ul style="margin-left: 30px; margin-bottom: 24px;">
+          <li style="margin-bottom: 10px;">A modern web browser (Chrome, Edge, Firefox, or Safari)</li>
+          <li style="margin-bottom: 10px;">Internet connection</li>
+          <li style="margin-bottom: 10px;">Microsoft 365 account (for authentication)</li>
+          <li style="margin-bottom: 10px;">Appropriate permissions granted by your administrator</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">2.2 Signing In</h3>
+        <p style="margin-bottom: 16px;"><strong>Step 1:</strong> Navigate to the Service Request System homepage</p>
+        <p style="margin-bottom: 16px;"><strong>Step 2:</strong> Click the <strong>"Sign In"</strong> button located in the top-right corner</p>
+        <p style="margin-bottom: 16px;"><strong>Step 3:</strong> Enter your Microsoft 365 credentials when prompted</p>
+        <p style="margin-bottom: 16px;"><strong>Step 4:</strong> Grant permissions if requested for the first-time access</p>
+        <p style="margin-bottom: 16px;"><strong>Step 5:</strong> Once authenticated, your profile will appear in the top-right corner</p>
+        
+        <div style="background-color: #dbeafe; border-left: 4px solid #3b82f6; padding: 16px; margin-top: 24px;">
+          <p style="margin: 0; color: #1e40af;"><strong>💡 Tip:</strong> Your session will remain active as long as your browser is open. You can sign out at any time by clicking your profile and selecting "Sign Out".</p>
+        </div>
+      </div>
+
+      <!-- 3. Submitting Service Requests -->
+      <div style="margin-bottom: 50px; page-break-inside: avoid;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">3. Submitting Service Requests</h2>
+        
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-bottom: 16px;">3.1 Creating a New Request</h3>
+        <p style="margin-bottom: 16px;">Follow these steps to submit a service request:</p>
+        
+        <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 16px;">
+          <p style="margin-bottom: 12px; font-weight: 600;">Step 1: Access the Request Form</p>
+          <p style="margin-bottom: 16px; margin-left: 20px;">• Navigate to the homepage<br>• Ensure you're on the "Userform" tab<br>• The "Submit Service Request" form will be displayed</p>
+          
+          <p style="margin-bottom: 12px; font-weight: 600;">Step 2: Enter Request Title</p>
+          <p style="margin-bottom: 16px; margin-left: 20px;">• Provide a clear, concise title that describes your request<br>• Example: "Replace toner in 3rd floor printer"</p>
+          
+          <p style="margin-bottom: 12px; font-weight: 600;">Step 3: Select Category</p>
+          <p style="margin-bottom: 16px; margin-left: 20px;">• Choose the appropriate service category from the dropdown<br>• See section 3.2 for category descriptions</p>
+          
+          <p style="margin-bottom: 12px; font-weight: 600;">Step 4: Select Task</p>
+          <p style="margin-bottom: 16px; margin-left: 20px;">• After selecting a category, choose a specific task<br>• Tasks are filtered based on your selected category</p>
+          
+          <p style="margin-bottom: 12px; font-weight: 600;">Step 5: Provide Description</p>
+          <p style="margin-bottom: 16px; margin-left: 20px;">• Enter detailed information about your request<br>• Include relevant details, locations, or special instructions</p>
+          
+          <p style="margin-bottom: 12px; font-weight: 600;">Step 6: Submit</p>
+          <p style="margin-bottom: 0; margin-left: 20px;">• Click the blue "Submit" button<br>• You'll receive confirmation once submitted<br>• Your request will be assigned a unique ID number</p>
+        </div>
+
+        <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin-top: 24px;">
+          <p style="margin: 0; color: #92400e;"><strong>⚠️ Important:</strong> All fields are required. Incomplete forms cannot be submitted. Provide as much detail as possible to ensure quick resolution.</p>
+        </div>
+      </div>
+
+      <!-- 3.2 Request Categories -->
+      <div style="margin-bottom: 50px; page-break-inside: avoid;">
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-bottom: 16px;">3.2 Request Categories</h3>
+        <p style="margin-bottom: 20px;">The system supports seven specialized categories:</p>
+
+        <div style="margin-bottom: 20px;">
+          <div style="background-color: #eff6ff; border-left: 4px solid #3b82f6; padding: 16px; margin-bottom: 12px;">
+            <h4 style="font-weight: 600; color: #1e40af; margin-bottom: 8px;">1. Procurement & Acquisitions</h4>
+            <p style="margin: 0; font-size: 14px;">Purchase requests, vendor management, contract procurement, equipment ordering, supply requisitions</p>
+          </div>
+
+          <div style="background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 16px; margin-bottom: 12px;">
+            <h4 style="font-weight: 600; color: #065f46; margin-bottom: 8px;">2. Financial Management</h4>
+            <p style="margin: 0; font-size: 14px;">Budget requests, expense reports, invoice processing, financial analysis, reimbursements, payment processing</p>
+          </div>
+
+          <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin-bottom: 12px;">
+            <h4 style="font-weight: 600; color: #92400e; margin-bottom: 8px;">3. Travel & Transportation</h4>
+            <p style="margin: 0; font-size: 14px;">Travel arrangements, hotel bookings, flight reservations, vehicle requests, mileage reimbursement, travel authorization</p>
+          </div>
+
+          <div style="background-color: #fce7f3; border-left: 4px solid #ec4899; padding: 16px; margin-bottom: 12px;">
+            <h4 style="font-weight: 600; color: #9f1239; margin-bottom: 8px;">4. Human Resources & Staffing</h4>
+            <p style="margin: 0; font-size: 14px;">Recruitment requests, onboarding, training, performance reviews, leave requests, HR inquiries</p>
+          </div>
+
+          <div style="background-color: #ede9fe; border-left: 4px solid #8b5cf6; padding: 16px; margin-bottom: 12px;">
+            <h4 style="font-weight: 600; color: #5b21b6; margin-bottom: 8px;">5. Budget & Payroll</h4>
+            <p style="margin: 0; font-size: 14px;">Payroll inquiries, salary adjustments, tax forms, budget planning, fiscal year planning, cost analysis</p>
+          </div>
+
+          <div style="background-color: #e0f2fe; border-left: 4px solid #0ea5e9; padding: 16px; margin-bottom: 12px;">
+            <h4 style="font-weight: 600; color: #075985; margin-bottom: 8px;">6. Administrative Support</h4>
+            <p style="margin: 0; font-size: 14px;">Document preparation, meeting coordination, mail services, office supplies, facility requests, general admin tasks</p>
+          </div>
+
+          <div style="background-color: #f3f4f6; border-left: 4px solid #6b7280; padding: 16px;">
+            <h4 style="font-weight: 600; color: #374151; margin-bottom: 8px;">7. Other</h4>
+            <p style="margin: 0; font-size: 14px;">Requests that don't fit into the above categories, miscellaneous services, special projects</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Viewing Requests -->
+      <div style="margin-bottom: 50px; page-break-inside: avoid;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">4. Viewing Requests</h2>
+        
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-bottom: 16px;">4.1 Requests Page Overview</h3>
+        <p style="margin-bottom: 16px;">Access the Requests page by clicking <strong>"Requests"</strong> in the sidebar navigation. This page displays all service requests with the following information:</p>
+        <ul style="margin-left: 30px; margin-bottom: 24px;">
+          <li style="margin-bottom: 10px;"><strong>Request ID:</strong> Unique identifier (e.g., #1001)</li>
+          <li style="margin-bottom: 10px;"><strong>Date Submitted:</strong> When the request was created</li>
+          <li style="margin-bottom: 10px;"><strong>Subject:</strong> Brief description of the request</li>
+          <li style="margin-bottom: 10px;"><strong>Requested By:</strong> Name of the person who submitted</li>
+          <li style="margin-bottom: 10px;"><strong>Assigned To:</strong> Admin user handling the request</li>
+          <li style="margin-bottom: 10px;"><strong>Status:</strong> Current state (New, Pending, Complete)</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">4.2 Filtering Requests</h3>
+        <p style="margin-bottom: 16px;">Use the filter options at the top of the page to narrow down requests:</p>
+        <ul style="margin-left: 30px; margin-bottom: 24px;">
+          <li style="margin-bottom: 10px;"><strong>Status Filter:</strong> Show only New, Pending, or Complete requests</li>
+          <li style="margin-bottom: 10px;"><strong>Search:</strong> Find requests by ID, subject, or name</li>
+          <li style="margin-bottom: 10px;"><strong>Date Range:</strong> Filter by submission date</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">4.3 Request Details</h3>
+        <p style="margin-bottom: 16px;">Click on any request to view detailed information:</p>
+        <ul style="margin-left: 30px; margin-bottom: 16px;">
+          <li style="margin-bottom: 10px;">Full description and notes</li>
+          <li style="margin-bottom: 10px;">Complete timeline of updates</li>
+          <li style="margin-bottom: 10px;">Assignment history</li>
+          <li style="margin-bottom: 10px;">Status change log</li>
+          <li style="margin-bottom: 10px;">Resolution details</li>
+        </ul>
+
+        <div style="background-color: #dbeafe; border-left: 4px solid #3b82f6; padding: 16px; margin-top: 24px;">
+          <p style="margin: 0; color: #1e40af;"><strong>💡 Tip:</strong> Requests automatically refresh every 30 seconds to show the latest updates without requiring a page reload.</p>
+        </div>
+      </div>
+
+      <!-- 5. Dashboard -->
+      <div style="margin-bottom: 50px; page-break-inside: avoid;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">5. Dashboard</h2>
+        
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-bottom: 16px;">5.1 Overview & KPIs</h3>
+        <p style="margin-bottom: 16px;">The Dashboard provides real-time metrics and analytics. Key Performance Indicators (KPIs) displayed include:</p>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+          <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">
+            <p style="font-weight: 600; color: #3b82f6; margin-bottom: 8px;">Total Requests</p>
+            <p style="font-size: 14px; margin: 0;">All service requests submitted to date</p>
+          </div>
+          <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">
+            <p style="font-weight: 600; color: #6366f1; margin-bottom: 8px;">New Tickets</p>
+            <p style="font-size: 14px; margin: 0;">Requests awaiting assignment</p>
+          </div>
+          <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">
+            <p style="font-weight: 600; color: #f59e0b; margin-bottom: 8px;">Pending</p>
+            <p style="font-size: 14px; margin: 0;">Requests currently in progress</p>
+          </div>
+          <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;">
+            <p style="font-weight: 600; color: #10b981; margin-bottom: 8px;">Complete</p>
+            <p style="font-size: 14px; margin: 0;">Successfully resolved requests</p>
+          </div>
+        </div>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">5.2 Charts & Analytics</h3>
+        <p style="margin-bottom: 16px;">Visual representations of data include:</p>
+        <ul style="margin-left: 30px; margin-bottom: 24px;">
+          <li style="margin-bottom: 10px;"><strong>Status Distribution:</strong> Pie chart showing breakdown of request statuses</li>
+          <li style="margin-bottom: 10px;"><strong>Agent Workload:</strong> Bar chart displaying request assignments per admin user</li>
+          <li style="margin-bottom: 10px;"><strong>Trends Over Time:</strong> Historical data visualization</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">5.3 Agent Performance</h3>
+        <p style="margin-bottom: 16px;">The Agent Performance table shows:</p>
+        <ul style="margin-left: 30px; margin-bottom: 24px;">
+          <li style="margin-bottom: 10px;">Agent name and role</li>
+          <li style="margin-bottom: 10px;">Number of assigned requests</li>
+          <li style="margin-bottom: 10px;">Number of resolved requests</li>
+          <li style="margin-bottom: 10px;">Average response time</li>
+          <li style="margin-bottom: 10px;">Average resolution time</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">5.4 Downloading Reports</h3>
+        <p style="margin-bottom: 16px;">Export dashboard data for offline analysis:</p>
+        <ul style="margin-left: 30px; margin-bottom: 16px;">
+          <li style="margin-bottom: 10px;"><strong>Download PDF:</strong> Complete dashboard snapshot with all charts and tables</li>
+          <li style="margin-bottom: 10px;"><strong>Download CSV:</strong> Agent Performance table in spreadsheet format for Excel</li>
+        </ul>
+        <p style="margin-bottom: 16px;">Reports are date-stamped and ready for sharing with stakeholders.</p>
+      </div>
+
+      <!-- 6. Admin Functions -->
+      <div style="margin-bottom: 50px; page-break-inside: avoid;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">6. Admin Functions</h2>
+        
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-bottom: 16px;">6.1 Admin User Management</h3>
+        <p style="margin-bottom: 16px;">Administrators with appropriate permissions can manage admin users who handle service requests. Access this feature by:</p>
+        <ul style="margin-left: 30px; margin-bottom: 24px;">
+          <li style="margin-bottom: 10px;">Clicking <strong>"Admin"</strong> in the sidebar navigation, OR</li>
+          <li style="margin-bottom: 10px;">Clicking the <strong>"Admin"</strong> tab on the homepage</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">6.2 Adding Admin Users</h3>
+        <p style="margin-bottom: 16px;">To add a new admin user:</p>
+        <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 16px;">
+          <p style="margin-bottom: 12px;"><strong>Step 1:</strong> Click the "Add Admin User" button</p>
+          <p style="margin-bottom: 12px;"><strong>Step 2:</strong> Fill in required fields:</p>
+          <ul style="margin-left: 30px; margin-bottom: 12px;">
+            <li style="margin-bottom: 8px;"><strong>Name:</strong> Full name of the admin user</li>
+            <li style="margin-bottom: 8px;"><strong>Email:</strong> Valid email address</li>
+            <li style="margin-bottom: 8px;"><strong>Office:</strong> Department or location</li>
+            <li style="margin-bottom: 8px;"><strong>Role:</strong> Job title or designation</li>
+            <li style="margin-bottom: 8px;"><strong>Category:</strong> Primary service category expertise</li>
+          </ul>
+          <p style="margin-bottom: 0;"><strong>Step 3:</strong> Click "Save" to add the user</p>
+        </div>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">6.3 Editing Admin Users</h3>
+        <p style="margin-bottom: 16px;">To modify an existing admin user:</p>
+        <ul style="margin-left: 30px; margin-bottom: 24px;">
+          <li style="margin-bottom: 10px;">Locate the user in the admin table</li>
+          <li style="margin-bottom: 10px;">Click the <strong>Edit</strong> (pencil) icon</li>
+          <li style="margin-bottom: 10px;">Update the desired fields</li>
+          <li style="margin-bottom: 10px;">Click "Save Changes"</li>
+        </ul>
+
+        <h3 style="font-size: 20px; font-weight: 600; color: #374151; margin-top: 32px; margin-bottom: 16px;">6.4 Deleting Admin Users</h3>
+        <p style="margin-bottom: 16px;">To remove an admin user:</p>
+        <ul style="margin-left: 30px; margin-bottom: 16px;">
+          <li style="margin-bottom: 10px;">Locate the user in the admin table</li>
+          <li style="margin-bottom: 10px;">Click the <strong>Delete</strong> (trash) icon</li>
+          <li style="margin-bottom: 10px;">Confirm the deletion when prompted</li>
+        </ul>
+
+        <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 16px; margin-top: 24px;">
+          <p style="margin: 0; color: #92400e;"><strong>⚠️ Warning:</strong> Deleting an admin user is permanent and cannot be undone. Ensure you want to proceed before confirming.</p>
+        </div>
+      </div>
+
+      <!-- 7. FAQs -->
+      <div style="margin-bottom: 50px;">
+        <h2 style="font-size: 28px; font-weight: 700; color: #111827; margin-bottom: 24px; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">7. Frequently Asked Questions</h2>
+        
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: How long does it take for my request to be processed?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: Processing times vary by category and complexity. Most requests are reviewed within 24 hours. You can track status in real-time on the Requests page.</p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: Can I edit a request after submitting?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: Currently, requests cannot be edited after submission. To make changes, contact the assigned admin user or submit a new request with updated information.</p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: Who can see my service requests?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: Only you (the requester) and admin users assigned to handle requests can view your submissions. The system maintains data privacy and security.</p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: What if my category doesn't have the task I need?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: Select the closest matching task and provide specific details in the Description field. Alternatively, use the "Other" category for non-standard requests.</p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: Can I track multiple requests simultaneously?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: Yes! The Requests page shows all your active requests. Use filters to organize and track them efficiently.</p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: How do I become an admin user?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: Admin access is granted by system administrators based on role and responsibilities. Contact your manager or IT department to request admin privileges.</p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: Is there a mobile app?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: The system is web-based and fully responsive, working on mobile browsers. Access it from any device with internet connection without needing a dedicated app.</p>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: What happens if I forget to sign out?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: Your session will remain active until you close the browser or the session expires. For security, always sign out when using shared computers.</p>
+        </div>
+
+        <div style="margin-bottom: 40px;">
+          <h3 style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 10px;">Q: Can I receive notifications for request updates?</h3>
+          <p style="margin-left: 20px; color: #4b5563;">A: The system currently provides real-time updates on the Requests page. Email notifications may be available depending on your organization's configuration.</p>
+        </div>
+
+        <!-- Footer -->
+        <div style="border-top: 2px solid #e5e7eb; padding-top: 32px; margin-top: 40px; text-align: center;">
+          <p style="font-size: 14px; color: #6b7280; margin-bottom: 16px;">Thank you for using the Service Request System!</p>
+          <p style="font-size: 13px; color: #9ca3af; margin-bottom: 8px;">For additional support or questions, contact your system administrator.</p>
+          <p style="font-size: 12px; color: #9ca3af;">Document Version 1.0 | February 2026</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tiny JS for tab switching and demo submit -->
+  <script src="../js/main.js"></script>
+  <script>
+    // User Guide PDF Download
+    document.addEventListener('DOMContentLoaded', function() {
+      const userGuideBtn = document.getElementById('user-guide-btn');
+      if (userGuideBtn) {
+        userGuideBtn.addEventListener('click', function() {
+          console.log('Generating User Guide PDF...');
+          downloadUserGuidePDF();
+        });
+      }
+    });
+
+    function downloadUserGuidePDF() {
+      const guideContent = document.getElementById('user-guide-content');
+      if (!guideContent) {
+        alert('User guide content not found.');
+        return;
+      }
+
+      // Show the content temporarily for PDF generation
+      guideContent.style.display = 'block';
+
+      const opt = {
+        margin: [0.5, 0.5, 0.5, 0.5],
+        filename: `Service_Request_System_User_Guide_${new Date().toISOString().split('T')[0]}.pdf`,
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { 
+          scale: 2, 
+          useCORS: true, 
+          logging: false,
+          letterRendering: true
+        },
+        jsPDF: { 
+          unit: 'in', 
+          format: 'letter', 
+          orientation: 'portrait',
+          compress: true
+        },
+        pagebreak: { 
+          mode: ['avoid-all', 'css', 'legacy'],
+          before: [],
+          after: [],
+          avoid: ['div', 'img', 'table', 'tr', 'td', 'h2', 'h3', 'ul', 'ol']
+        }
+      };
+
+      html2pdf().set(opt).from(guideContent).save().then(() => {
+        // Hide the content again after generation
+        guideContent.style.display = 'none';
+        console.log('User Guide PDF downloaded successfully');
+      }).catch(error => {
+        console.error('PDF generation failed:', error);
+        alert('Failed to generate User Guide PDF. Please try again.');
+        guideContent.style.display = 'none';
+      });
+    }
+  </script>
+</body>
+</html>

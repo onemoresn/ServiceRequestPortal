@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Dashboard Overview</title>
+	<!-- MSAL Browser (Microsoft Authentication Library) with multiple CDN fallbacks -->
+	<script src="../js/msal-loader.js"></script>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+	<script src="https://cdn.tailwindcss.com"></script>
+	<!-- html2pdf.js for PDF generation -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+	<link rel="stylesheet" href="../css/dashboard.css" />
+
+	<!-- Secure Configuration -->
+	<script src="../js/config.js"></script>
+	<!-- Navigation Highlighting -->
+	<script src="../js/navigation.js"></script>
+	<!-- Settings Utilities -->
+
+</head>
+<body class="bg-gray-100 text-gray-900">
+	<div class="min-h-screen bg-gray-100">
+		<div class="flex">
+			<!-- Sidebar -->
+			<aside class="w-64 bg-white border-r border-gray-200 min-h-screen flex flex-col">
+				<div class="px-4 py-5 border-b border-gray-200 flex items-center gap-3">
+					<img id="company-logo" src="" alt="" class="w-8 h-8 rounded hidden object-cover">
+					<div>
+						<h1 class="text-xl font-extrabold text-gray-900">Dashboard</h1>
+						<p class="mt-1 text-xs text-gray-600">Service Request System</p>
+					</div>
+				</div>
+				<nav class="flex-1 px-2 py-4 space-y-1">
+					<a href="index.html" id="nav-home" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+						<!-- Home icon -->
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.4 8.4a.75.75 0 0 1-.53 1.28H18v6.25a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1-.75-.75v-4h-2v4a.75.75 0 0 1-.75.75h-3.5A.75.75 0 0 1 6 19.77V13.52H3.6a.75.75 0 0 1-.53-1.28l8.4-8.4Z"/></svg>
+						<span>Home</span>
+					</a>
+					<a href="requests.html" id="nav-requests" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+						<!-- Requests icon -->
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M3 5.25A2.25 2.25 0 0 1 5.25 3h3A2.25 2.25 0 0 1 10.5 5.25v3A2.25 2.25 0 0 1 8.25 10.5h-3A2.25 2.25 0 0 1 3 8.25v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 3h3A2.25 2.25 0 0 1 21 5.25v3A2.25 2.25 0 0 1 18.75 10.5h-3A2.25 2.25 0 0 1 13.5 8.25v-3ZM3 15.75A2.25 2.25 0 0 1 5.25 13.5h3A2.25 2.25 0 0 1 10.5 15.75v3A2.25 2.25 0 0 1 8.25 21h-3A2.25 2.25 0 0 1 3 18.75v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 13.5h3A2.25 2.25 0 0 1 21 15.75v3A2.25 2.25 0 0 1 18.75 21h-3A2.25 2.25 0 0 1 13.5 18.75v-3Z"/></svg>
+						<span>Requests</span>
+					</a>
+					<a href="admin-users.html" id="nav-admin-users" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+						<!-- Admin Users icon -->
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+						<span>Admin</span>
+					</a>
+					<a href="dashboard.html" id="nav-dashboard" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+						<!-- Dashboard icon -->
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M3 5.25A2.25 2.25 0 0 1 5.25 3h3A2.25 2.25 0 0 1 10.5 5.25v3A2.25 2.25 0 0 1 8.25 10.5h-3A2.25 2.25 0 0 1 3 8.25v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 3h3A2.25 2.25 0 0 1 21 5.25v3A2.25 2.25 0 0 1 18.75 10.5h-3A2.25 2.25 0 0 1 13.5 8.25v-3ZM3 15.75A2.25 2.25 0 0 1 5.25 13.5h3A2.25 2.25 0 0 1 10.5 15.75v3A2.25 2.25 0 0 1 8.25 21h-3A2.25 2.25 0 0 1 3 18.75v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 13.5h3A2.25 2.25 0 0 1 21 15.75v3A2.25 2.25 0 0 1 18.75 21h-3A2.25 2.25 0 0 1 13.5 18.75v-3Z"/></svg>
+						<span>Dashboard</span>
+					</a>
+					<a href="settings.html" id="nav-settings" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+						<!-- Settings icon -->
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path fill-rule="evenodd" d="M11.828 2.25c-.916 0-1.699.663-1.85 1.567l-.091.549a.798.798 0 0 1-.517.608 7.45 7.45 0 0 0-.478.198.798.798 0 0 1-.796-.064l-.453-.324a1.875 1.875 0 0 0-2.416.2l-.243.243a1.875 1.875 0 0 0-.2 2.416l.324.453a.798.798 0 0 1 .064.796 7.448 7.448 0 0 0-.198.478.798.798 0 0 1-.608.517l-.549.091A1.875 1.875 0 0 0 2.25 11.828v.344c0 .916.663 1.699 1.567 1.85l.549.091c.281.047.508.25.608.517.06.162.127.321.198.478a.798.798 0 0 1-.064.796l-.324.453a1.875 1.875 0 0 0 .2 2.416l.243.243c.648.648 1.67.733 2.416.2l.453-.324a.798.798 0 0 1 .796-.064c.157.071.316.137.478.198.267.1.47.327.517.608l.091.549a1.875 1.875 0 0 0 1.85 1.567h.344c.916 0 1.699-.663 1.85-1.567l.091-.549a.798.798 0 0 1 .517-.608 7.52 7.52 0 0 0 .478-.198.798.798 0 0 1 .796.064l.453.324a1.875 1.875 0 0 0 2.416-.2l.243-.243c.648-.648.733-1.67.2-2.416l-.324-.453a.798.798 0 0 1-.064-.796c.071-.157.137-.316.198-.478.1-.267.327-.47.608-.517l.549-.091A1.875 1.875 0 0 0 21.75 12.172v-.344c0-.916-.663-1.699-1.567-1.85l-.549-.091a.798.798 0 0 1-.608-.517 7.507 7.507 0 0 0-.198-.478.798.798 0 0 1 .064-.796l.324-.453a1.875 1.875 0 0 0-.2-2.416l-.243-.243a1.875 1.875 0 0 0-2.416-.2l-.453.324a.798.798 0 0 1-.796.064 7.462 7.462 0 0 0-.478-.198.798.798 0 0 1-.517-.608l-.091-.549A1.875 1.875 0 0 0 12.172 2.25h-.344ZM12 15.75a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" clip-rule="evenodd"/></svg>
+						<span>Settings</span>
+					</a>
+				</nav>
+				<div class="px-4 py-4 border-t border-gray-200 text-xs text-gray-500">© 2025</div>
+			</aside>
+
+			<!-- Content -->
+			<div class="flex-1 min-h-screen">
+				<div class="container">
+					<div class="topbar">
+						<div class="flex items-center justify-between w-full">
+							<div class="title">Dashboard Overview</div>
+							<div class="flex items-center gap-4">							<!-- PDF Download Button -->
+							<button id="download-pdf-btn" class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700" title="Download Dashboard as PDF">
+								<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+									<path fill-rule="evenodd" d="M12 2.25a.75.75 0 0 1 .75.75v11.69l3.22-3.22a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 1 1 1.06-1.06l3.22 3.22V3a.75.75 0 0 1 .75-.75Zm-9 13.5a.75.75 0 0 1 .75.75v2.25a1.5 1.5 0 0 0 1.5 1.5h13.5a1.5 1.5 0 0 0 1.5-1.5V16.5a.75.75 0 0 1 1.5 0v2.25a3 3 0 0 1-3 3H5.25a3 3 0 0 1-3-3V16.5a.75.75 0 0 1 .75-.75Z" clip-rule="evenodd" />
+								</svg>
+								Download PDF
+							</button>								<!-- User Authentication Area -->
+								<div class="flex items-center gap-3">
+									<!-- User Profile Area -->
+									<div id="user-profile" class="hidden items-center gap-3 bg-white rounded-lg px-3 py-2 shadow-sm ring-1 ring-gray-200">
+										<div id="user-photo" class="w-8 h-8 rounded-full bg-gray-300 flex-shrink-0"></div>
+										<span id="user-name" class="text-sm font-medium text-gray-900 truncate max-w-32"></span>
+									</div>
+									<!-- Auth/Sign Out Button -->
+									<button id="auth-btn" class="inline-flex items-center rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-black">Sign In</button>
+								</div>
+								<div class="actions">
+									<button class="btn-primary">New Ticket</button>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Filters: Assigned To, Status -->
+					<div class="mt-2 mb-6 w-3/4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div>
+							<label for="filter-assigned" class="sr-only">Assigned To</label>
+							<div class="flex items-center gap-3">
+								<span class="text-sm text-gray-700">Assigned To</span>
+								<select id="filter-assigned" class="w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+									<option value="">All</option>
+								</select>
+							</div>
+						</div>
+						<div>
+							<label for="filter-status" class="sr-only">Status</label>
+							<div class="flex items-center gap-3">
+								<span class="text-sm text-gray-700">Status</span>
+								<select id="filter-status" class="w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+									<option value="">All</option>
+									<option>New</option>
+									<option>Pending</option>
+									<option>Complete</option>
+								</select>
+							</div>
+						</div>
+					</div>
+
+		<!-- KPI cards -->
+		<div class="grid" style="margin-bottom: 16px;">
+			<div class="card" style="grid-column: span 3;">
+				<div class="kpi-card">
+					<div>
+						<div class="kpi-title">Total Requests</div>
+						<div class="kpi-value" id="kpi-total">7</div>
+					</div>
+					<div class="kpi-icon">👥</div>
+				</div>
+			</div>
+			<div class="card" style="grid-column: span 3;">
+				<div class="kpi-card">
+					<div>
+						<div class="kpi-title">New Tickets</div>
+						<div class="kpi-value" id="kpi-new">3</div>
+					</div>
+					<div class="kpi-icon">ℹ️</div>
+				</div>
+			</div>
+			<div class="card" style="grid-column: span 3;">
+				<div class="kpi-card">
+					<div>
+						<div class="kpi-title">Pending</div>
+						<div class="kpi-value" id="kpi-pending">2</div>
+					</div>
+					<div class="kpi-icon">⏱️</div>
+				</div>
+			</div>
+			<div class="card" style="grid-column: span 3;">
+				<div class="kpi-card">
+					<div>
+						<div class="kpi-title">Complete</div>
+						<div class="kpi-value" id="kpi-complete">0</div>
+					</div>
+					<div class="kpi-icon">✅</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Status + Workload -->
+		<div class="grid" style="margin-bottom: 16px;">
+			<div class="card" style="grid-column: span 6;">
+				<div class="section-title">Status Distribution</div>
+				<div class="chart-wrap">
+					<canvas id="statusChart" aria-label="Status Distribution"></canvas>
+				</div>
+				<div style="display:flex; gap:16px; justify-content:center; color: var(--muted); font-size: 13px; margin-top: 8px;">
+					<div style="display:flex; align-items:center; gap:6px;"><span style="width:10px;height:10px;background:#6c63ff;border-radius:2px;display:inline-block;"></span>New: <span id="chart-new">0</span></div>
+					<div style="display:flex; align-items:center; gap:6px;"><span style="width:10px;height:10px;background:#f59e0b;border-radius:2px;display:inline-block;"></span>Pending: <span id="chart-pending">0</span></div>
+					<div style="display:flex; align-items:center; gap:6px;"><span style="width:10px;height:10px;background:#10b981;border-radius:2px;display:inline-block;"></span>Complete: <span id="chart-complete">0</span></div>
+				</div>
+			</div>
+			<div class="card" style="grid-column: span 6;">
+				<div class="section-title">Agent Workload</div>
+				<div class="chart-wrap">
+					<canvas id="workloadChart" aria-label="Agent Workload"></canvas>
+				</div>
+			</div>
+		</div>
+
+		<!-- Agent Performance table -->
+		<div class="card">
+			<div class="flex items-center justify-between mb-4">
+				<div class="section-title">Agent Performance</div>
+				<button id="download-csv-btn" class="inline-flex items-center gap-2 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700" title="Download Agent Performance as CSV">
+					<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4">
+						<path fill-rule="evenodd" d="M12 2.25a.75.75 0 0 1 .75.75v11.69l3.22-3.22a.75.75 0 1 1 1.06 1.06l-4.5 4.5a.75.75 0 0 1-1.06 0l-4.5-4.5a.75.75 0 1 1 1.06-1.06l3.22 3.22V3a.75.75 0 0 1 .75-.75Zm-9 13.5a.75.75 0 0 1 .75.75v2.25a1.5 1.5 0 0 0 1.5 1.5h13.5a1.5 1.5 0 0 0 1.5-1.5V16.5a.75.75 0 0 1 1.5 0v2.25a3 3 0 0 1-3 3H5.25a3 3 0 0 1-3-3V16.5a.75.75 0 0 1 .75-.75Z" clip-rule="evenodd" />
+					</svg>
+					Download CSV
+				</button>
+			</div>
+			<div style="overflow-x:auto;">
+				<table>
+					<thead>
+						<tr>
+							<th>Agent</th>
+							<th>Role</th>
+							<th>Assigned</th>
+							<th>Resolved</th>
+							<th>Avg Response</th>
+							<th>Avg Resolution</th>
+						</tr>
+					</thead>
+					<tbody id="agent-table-body">
+						<!-- Dynamic content will be populated here -->
+					</tbody>
+				</table>
+			</div>
+		</div>
+			</div>
+		</div>
+	</div>
+
+	<script src="../js/dashboard.js"></script>
+</body>
+</html>

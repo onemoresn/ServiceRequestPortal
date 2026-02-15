@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service Requests - Service Request System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- MSAL Browser (Microsoft Authentication Library) with multiple CDN fallbacks -->
+  <script src="../js/msal-loader.js"></script>
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/requests.css" />
+
+  <!-- Secure Configuration -->
+  <script src="../js/config.js"></script>
+  <!-- Navigation Highlighting -->
+  <script src="../js/navigation.js"></script>
+  <!-- Settings Utilities -->
+
+</head>
+<body class="bg-gray-100 text-gray-900">
+  <div class="min-h-screen bg-gray-100">
+    <!-- Layout: sidebar + content -->
+    <div class="flex">
+      <!-- Sidebar -->
+      <aside class="w-64 bg-white border-r border-gray-200 min-h-screen flex flex-col">
+        <div class="px-4 py-5 border-b border-gray-200 flex items-center gap-3">
+          <img id="company-logo" src="" alt="" class="w-8 h-8 rounded hidden object-cover">
+          <div>
+            <h1 class="text-xl font-extrabold text-gray-900">Requests</h1>
+            <p class="mt-1 text-xs text-gray-600">Service Request System</p>
+          </div>
+        </div>
+        <nav class="flex-1 px-2 py-4 space-y-1">
+          <a href="index.html" id="nav-home" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+            <!-- Home icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.4 8.4a.75.75 0 0 1-.53 1.28H18v6.25a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1-.75-.75v-4h-2v4a.75.75 0 0 1-.75.75h-3.5A.75.75 0 0 1 6 19.77V13.52H3.6a.75.75 0 0 1-.53-1.28l8.4-8.4Z"/></svg>
+            <span>Home</span>
+          </a>
+          <a href="requests.html" id="nav-requests" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+            <!-- Requests icon/link -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M3 5.25A2.25 2.25 0 0 1 5.25 3h3A2.25 2.25 0 0 1 10.5 5.25v3A2.25 2.25 0 0 1 8.25 10.5h-3A2.25 2.25 0 0 1 3 8.25v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 3h3A2.25 2.25 0 0 1 21 5.25v3A2.25 2.25 0 0 1 18.75 10.5h-3A2.25 2.25 0 0 1 13.5 8.25v-3ZM3 15.75A2.25 2.25 0 0 1 5.25 13.5h3A2.25 2.25 0 0 1 10.5 15.75v3A2.25 2.25 0 0 1 8.25 21h-3A2.25 2.25 0 0 1 3 18.75v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 13.5h3A2.25 2.25 0 0 1 21 15.75v3A2.25 2.25 0 0 1 18.75 21h-3A2.25 2.25 0 0 1 13.5 18.75v-3Z"/></svg>
+            <span>Requests</span>
+          </a>
+          <a href="admin-users.html" id="nav-admin-users" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+            <!-- Admin Users icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+            <span>Admin</span>
+          </a>
+          <a href="dashboard.html" id="nav-dashboard" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+            <!-- Dashboard link -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path d="M3 5.25A2.25 2.25 0 0 1 5.25 3h3A2.25 2.25 0 0 1 10.5 5.25v3A2.25 2.25 0 0 1 8.25 10.5h-3A2.25 2.25 0 0 1 3 8.25v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 3h3A2.25 2.25 0 0 1 21 5.25v3A2.25 2.25 0 0 1 18.75 10.5h-3A2.25 2.25 0 0 1 13.5 8.25v-3ZM3 15.75A2.25 2.25 0 0 1 5.25 13.5h3A2.25 2.25 0 0 1 10.5 15.75v3A2.25 2.25 0 0 1 8.25 21h-3A2.25 2.25 0 0 1 3 18.75v-3Zm10.5 0A2.25 2.25 0 0 1 15.75 13.5h3A2.25 2.25 0 0 1 21 15.75v3A2.25 2.25 0 0 1 18.75 21h-3A2.25 2.25 0 0 1 13.5 18.75v-3Z"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a href="settings.html" id="nav-settings" data-nav-item class="group flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-900 hover:bg-gray-100">
+            <!-- Settings icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5 text-gray-500 group-hover:text-gray-700"><path fill-rule="evenodd" d="M11.828 2.25c-.916 0-1.699.663-1.85 1.567l-.091.549a.798.798 0 0 1-.517.608 7.45 7.45 0 0 0-.478.198.798.798 0 0 1-.796-.064l-.453-.324a1.875 1.875 0 0 0-2.416.2l-.243.243a1.875 1.875 0 0 0-.2 2.416l.324.453a.798.798 0 0 1 .064.796 7.448 7.448 0 0 0-.198.478.798.798 0 0 1-.608.517l-.549.091A1.875 1.875 0 0 0 2.25 11.828v.344c0 .916.663 1.699 1.567 1.85l.549.091c.281.047.508.25.608.517.06.162.127.321.198.478a.798.798 0 0 1-.064.796l-.324.453a1.875 1.875 0 0 0 .2 2.416l.243.243c.648.648 1.67.733 2.416.2l.453-.324a.798.798 0 0 1 .796-.064c.157.071.316.137.478.198.267.1.47.327.517.608l.091.549a1.875 1.875 0 0 0 1.85 1.567h.344c.916 0 1.699-.663 1.85-1.567l.091-.549a.798.798 0 0 1 .517-.608 7.52 7.52 0 0 0 .478-.198.798.798 0 0 1 .796.064l.453.324a1.875 1.875 0 0 0 2.416-.2l.243-.243c.648-.648.733-1.67.2-2.416l-.324-.453a.798.798 0 0 1-.064-.796c.071-.157.137-.316.198-.478.1-.267.327-.47.608-.517l.549-.091A1.875 1.875 0 0 0 21.75 12.172v-.344c0-.916-.663-1.699-1.567-1.85l-.549-.091a.798.798 0 0 1-.608-.517 7.507 7.507 0 0 0-.198-.478.798.798 0 0 1 .064-.796l.324-.453a1.875 1.875 0 0 0-.2-2.416l-.243-.243a1.875 1.875 0 0 0-2.416-.2l-.453.324a.798.798 0 0 1-.796.064 7.462 7.462 0 0 0-.478-.198.798.798 0 0 1-.517-.608l-.091-.549A1.875 1.875 0 0 0 12.172 2.25h-.344ZM12 15.75a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" clip-rule="evenodd"/></svg>
+            <span>Settings</span>
+          </a>
+        </nav>
+        <div class="px-4 py-4 border-t border-gray-200 text-xs text-gray-500">© 2025</div>
+      </aside>
+
+      <!-- Content -->
+      <div class="flex-1 min-h-screen">
+        <!-- Top area with title and filters -->
+        <header class="bg-gray-100">
+          <div class="max-w-7xl mx-auto px-8 py-6">
+            <div class="flex items-start justify-between">
+              <div>
+                <h2 class="text-3xl font-extrabold text-gray-900">Service Requests</h2>
+                <p class="mt-2 text-sm text-gray-600">Manage and track all service requests</p>
+              </div>
+              <div class="pt-1 flex items-center gap-3">
+                <!-- User Profile Area -->
+                <div id="user-profile" class="hidden items-center gap-3 bg-white rounded-lg px-3 py-2 shadow-sm ring-1 ring-gray-200">
+                  <div id="user-photo" class="w-8 h-8 rounded-full bg-gray-300 flex-shrink-0"></div>
+                  <span id="user-name" class="text-sm font-medium text-gray-900 truncate max-w-32"></span>
+                </div>
+                <!-- Auth/Sign Out Button -->
+                <button id="auth-btn" class="inline-flex items-center rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-black">Sign In</button>
+              </div>
+            </div>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="filter-requested" class="sr-only">Submitted By</label>
+                <div class="flex items-center gap-3">
+                  <span class="text-sm text-gray-700">Submitted By</span>
+                  <select id="filter-requested" class="w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="">All</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label for="filter-assigned" class="sr-only">Assigned To</label>
+                <div class="flex items-center gap-3">
+                  <span class="text-sm text-gray-700">Assigned To</span>
+                  <select id="filter-assigned" class="w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="">All</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label for="filter-status" class="sr-only">Status</label>
+                <div class="flex items-center gap-3">
+                  <span class="text-sm text-gray-700">Status</span>
+                  <select id="filter-status" class="w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <option value="">All</option>
+                    <option>New</option>
+                    <option>Pending</option>
+                    <option>Complete</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Table panel -->
+        <main class="flex-1 text-base">
+          <div class="max-w-7xl mx-auto px-8 pb-10">
+            <!-- Configuration Error Message -->
+            <div id="config-warning" class="hidden mb-6 p-4 rounded-md bg-yellow-50 border border-yellow-200">
+              <div class="flex">
+                <div class="flex-shrink-0">
+                  <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.19-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
+                  </svg>
+                </div>
+                <div class="ml-3">
+                  <h3 class="text-sm font-medium text-yellow-800">Configuration Required</h3>
+                  <p class="mt-2 text-sm text-yellow-700">
+                    SharePoint configuration is incomplete. Service requests cannot be displayed until the system is properly configured.
+                    Please contact your administrator to configure the SharePoint integration settings.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm ring-1 ring-gray-200 overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="min-w-full border-collapse content-table">
+                  <thead>
+                    <tr>
+                      <th data-column="id" class="bg-black text-white text-left text-sm font-semibold px-4 py-2 border-r border-gray-800 cursor-pointer hover:bg-gray-800 select-none">
+                        ID <span class="sort-indicator" style="opacity: 0.3;">▲</span>
+                      </th>
+                      <th data-column="date" class="bg-black text-white text-left text-sm font-semibold px-4 py-2 border-r border-gray-800 cursor-pointer hover:bg-gray-800 select-none">
+                        DATE <span class="sort-indicator" style="opacity: 0.3;">▲</span>
+                      </th>
+                      <th data-column="subject" class="bg-black text-white text-left text-sm font-semibold px-4 py-2 border-r border-gray-800 cursor-pointer hover:bg-gray-800 select-none">
+                        TITLE <span class="sort-indicator" style="opacity: 0.3;">▲</span>
+                      </th>
+                      <th data-column="requested" class="bg-black text-white text-left text-sm font-semibold px-4 py-2 border-r border-gray-800 cursor-pointer hover:bg-gray-800 select-none">
+                        SUBMITTED BY <span class="sort-indicator" style="opacity: 0.3;">▲</span>
+                      </th>
+                      <th data-column="assigned" class="bg-black text-white text-left text-sm font-semibold px-4 py-2 border-r border-gray-800 cursor-pointer hover:bg-gray-800 select-none">
+                        ASSIGN TO <span class="sort-indicator" style="opacity: 0.3;">▲</span>
+                      </th>
+                      <th data-column="status" class="bg-black text-white text-left text-sm font-semibold px-4 py-2 cursor-pointer hover:bg-gray-800 select-none">
+                        STATUS <span class="sort-indicator" style="opacity: 0.3;">▲</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="table-body">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Details Modal -->
+  <div id="detail-overlay" class="fixed inset-0 z-40 hidden">
+    <div class="absolute inset-0 bg-black/30"></div>
+    <div class="absolute inset-0 flex items-start justify-center mt-24 px-4">
+      <div class="w-full max-w-xl rounded-lg bg-white shadow-lg ring-1 ring-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h3 class="text-lg font-semibold text-gray-900">Request Details</h3>
+        </div>
+        <div class="px-6 pt-5 pb-4 space-y-4">
+          <div class="grid grid-cols-2 gap-4 text-sm">
+            <div><span class="text-gray-500">ID</span><div id="detail-id" class="font-medium text-gray-900"></div></div>
+            <div><span class="text-gray-500">Date</span><div id="detail-date" class="font-medium text-gray-900"></div></div>
+            <div class="col-span-2"><span class="text-gray-500">Title</span><div id="detail-subject" class="font-medium text-gray-900"></div></div>
+            <div><span class="text-gray-500">Category</span><div id="detail-category" class="font-medium text-gray-900"></div></div>
+            <div><span class="text-gray-500">Task</span><div id="detail-task" class="font-medium text-gray-900"></div></div>
+            <div><span class="text-gray-500">Submitted By</span><div id="detail-requested" class="font-medium text-gray-900"></div></div>
+            <div><span class="text-gray-500">Status</span><div id="detail-status" class="font-medium text-gray-900"></div></div>
+          </div>
+          <div>
+            <label for="detail-desc" class="block text-sm text-gray-500">Description</label>
+            <div id="detail-desc" class="mt-1 text-sm text-gray-900"></div>
+          </div>
+          <div>
+            <label for="detail-assigned" class="block text-sm font-medium text-gray-900">Assign To</label>
+            <div class="autocomplete-container">
+              <input type="text" id="detail-assigned" 
+                placeholder="Type to search users..." 
+                class="mt-1 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <div class="autocomplete-dropdown hidden"></div>
+            </div>
+          </div>
+          <div>
+            <label for="detail-comment" class="block text-sm font-medium text-gray-900">Add Response</label>
+            <textarea id="detail-comment" rows="4" class="mt-1 w-full rounded-md bg-white text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" placeholder="Add a response for this request..."></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-900 mb-3">Response Timeline</label>
+            <div id="response-timeline" class="max-h-48 overflow-y-auto bg-gray-50 rounded-md p-3 mb-4">
+              <div class="text-sm text-gray-500 italic">No responses yet</div>
+            </div>
+          </div>
+        </div>
+        <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-3">
+          <div class="flex-1">
+            <button id="detail-delete" class="inline-flex items-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete</button>
+          </div>
+          <button id="detail-cancel" class="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-100">Cancel</button>
+          <button id="detail-save" class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save</button>
+          <button id="detail-complete" class="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">Mark As Complete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/requests.js"></script>
+</body>
+</html>
