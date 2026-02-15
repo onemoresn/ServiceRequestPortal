@@ -11,7 +11,7 @@ variables:
   azureSubscription: 'Azure-ServiceConnection'
   
   # Azure Web App name (change this to your actual app service name)
-  webAppName: 'service-request-portal'
+  webAppName: 'testrequestservice-frbsc2dqeje5gnet'
   
   # VM image to use for the build
   vmImageName: 'ubuntu-latest'
