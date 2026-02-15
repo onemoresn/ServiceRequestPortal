@@ -1,0 +1,35 @@
+# Alternative: Azure Static Web Apps Pipeline
+# This pipeline is for deploying just the frontend (HTML/CSS/JS) to Azure Static Web Apps
+# Use this if you want to host the frontend separately and use Azure Functions for backend
+
+trigger:
+  - master
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # You'll get this token when creating Azure Static Web App
+  staticWebAppToken: '$(STATIC_WEB_APP_TOKEN)'
+  appLocation: '/'
+  apiLocation: 'server'
+  outputLocation: '/'
+
+steps:
+  - checkout: self
+    submodules: true
+
+  - task: AzureStaticWebApp@0
+    displayName: 'Deploy to Azure Static Web Apps'
+    inputs:
+      app_location: $(appLocation)
+      api_location: $(apiLocation)
+      output_location: $(outputLocation)
+      azure_static_web_apps_api_token: $(staticWebAppToken)
+
+# To use this pipeline:
+# 1. Create Azure Static Web App in Azure Portal
+# 2. Copy the deployment token
+# 3. In Azure DevOps: Pipelines > Variables > Add STATIC_WEB_APP_TOKEN
+# 4. Rename this file to azure-pipelines.yml (or create separate pipeline)

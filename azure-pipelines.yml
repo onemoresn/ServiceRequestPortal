@@ -1,0 +1,127 @@
+# Azure Pipelines CI/CD for Service Request Portal
+# Builds and deploys a Node.js web app to Azure App Service
+
+trigger:
+  - master
+  - main
+
+# Variables for the pipeline
+variables:
+  # Azure service connection name (you'll create this in Azure DevOps)
+  azureSubscription: 'Azure-ServiceConnection'
+  
+  # Azure Web App name (change this to your actual app service name)
+  webAppName: 'service-request-portal'
+  
+  # VM image to use for the build
+  vmImageName: 'ubuntu-latest'
+  
+  # Node.js version
+  nodeVersion: '18.x'
+  
+  # Working directory
+  workingDirectory: '$(System.DefaultWorkingDirectory)'
+
+stages:
+  # Stage 1: Build and Test
+  - stage: Build
+    displayName: 'Build and Test'
+    jobs:
+      - job: BuildJob
+        displayName: 'Build Application'
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          # Install Node.js
+          - task: NodeTool@0
+            displayName: 'Install Node.js $(nodeVersion)'
+            inputs:
+              versionSpec: $(nodeVersion)
+
+          # Install npm dependencies
+          - script: |
+              npm install
+            displayName: 'npm install'
+            workingDirectory: $(workingDirectory)
+
+          # Run tests (if available)
+          - script: |
+              npm test
+            displayName: 'Run Tests'
+            workingDirectory: $(workingDirectory)
+            continueOnError: true
+
+          # Archive files for deployment
+          - task: ArchiveFiles@2
+            displayName: 'Archive Application Files'
+            inputs:
+              rootFolderOrFile: '$(workingDirectory)'
+              includeRootFolder: false
+              archiveType: 'zip'
+              archiveFile: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+              replaceExistingArchive: true
+              # Exclude node_modules and other unnecessary files
+              excludePatterns: |
+                node_modules/**
+                .git/**
+                .vscode/**
+                .env
+
+          # Publish build artifacts
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish Artifacts'
+            inputs:
+              PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+              ArtifactName: 'drop'
+              publishLocation: 'Container'
+
+  # Stage 2: Deploy to Azure
+  - stage: Deploy
+    displayName: 'Deploy to Azure'
+    dependsOn: Build
+    condition: succeeded()
+    jobs:
+      - deployment: DeployWeb
+        displayName: 'Deploy to Azure App Service'
+        environment: 'production'
+        pool:
+          vmImage: $(vmImageName)
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                # Download published artifacts
+                - download: current
+                  artifact: drop
+
+                # Deploy to Azure Web App
+                - task: AzureWebApp@1
+                  displayName: 'Deploy Azure Web App'
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appType: 'webAppLinux'
+                    appName: $(webAppName)
+                    package: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+                    runtimeStack: 'NODE|18-lts'
+                    startUpCommand: 'npm start'
+
+                # Optional: Configure App Settings (environment variables)
+                - task: AzureAppServiceSettings@1
+                  displayName: 'Configure App Settings'
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    appName: $(webAppName)
+                    resourceGroupName: 'your-resource-group-name'
+                    appSettings: |
+                      [
+                        {
+                          "name": "WEBSITE_NODE_DEFAULT_VERSION",
+                          "value": "18-lts",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",
+                          "value": "true",
+                          "slotSetting": false
+                        }
+                      ]
