@@ -22,6 +22,11 @@ app.use(express.json());
 // Serve static files from the project root
 app.use(express.static(path.join(__dirname, '..')));
 
+// Root route - redirect to index.html
+app.get('/', (req, res) => {
+  res.redirect('/html/index.html');
+});
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
