@@ -1,0 +1,17 @@
+# iisnode configuration for Azure App Service
+
+# Enable detailed error logging
+loggingEnabled: true
+devErrorsEnabled: true
+
+# Node.js command line arguments
+nodeProcessCommandLine: node
+
+# Watch for file changes
+watchedFiles: web.config;*.js;server\*.js
+
+# Environment variables
+node_env: production
+
+# Enable native modules
+enableXFF: true
