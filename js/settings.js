@@ -49,38 +49,66 @@ const Settings = {
   interface: {
     init() {
       this.loadInterfaceSettings();
-      
+
+      const hideConfigButton = document.getElementById('hide-config-button');
+      const demoMode = document.getElementById('demo-mode');
       const saveBtn = document.getElementById('save-interface');
-      
+
+      // Auto-save each toggle immediately on change
+      hideConfigButton?.addEventListener('change', () => {
+        localStorage.setItem('hideConfigButton', hideConfigButton.checked.toString());
+        this.broadcastAndConfirm(hideConfigButton.checked, demoMode ? demoMode.checked : false);
+      });
+
+      demoMode?.addEventListener('change', () => {
+        localStorage.setItem('demoMode', demoMode.checked.toString());
+        this.broadcastAndConfirm(hideConfigButton ? hideConfigButton.checked : false, demoMode.checked);
+      });
+
       if (saveBtn) {
-        saveBtn.addEventListener('click', () => {
-          this.saveInterfaceSettings();
-        });
+        saveBtn.addEventListener('click', () => this.saveInterfaceSettings());
+      }
+    },
+
+    broadcastAndConfirm(hideConfig, demo) {
+      window.dispatchEvent(new CustomEvent('interfaceSettingsChanged', {
+        detail: { hideConfigButton: hideConfig, demoMode: demo }
+      }));
+      const msgEl = document.getElementById('interface-save-msg');
+      if (msgEl) {
+        msgEl.textContent = 'Settings saved.';
+        msgEl.classList.remove('hidden');
+        setTimeout(() => msgEl.classList.add('hidden'), 2000);
       }
     },
     
     loadInterfaceSettings() {
       const hideConfigButton = document.getElementById('hide-config-button');
+      const demoMode = document.getElementById('demo-mode');
       
       if (hideConfigButton) {
-        const isHidden = localStorage.getItem('hideConfigButton') === 'true';
-        hideConfigButton.checked = isHidden;
+        hideConfigButton.checked = localStorage.getItem('hideConfigButton') === 'true';
+      }
+      if (demoMode) {
+        demoMode.checked = localStorage.getItem('demoMode') === 'true';
       }
     },
     
     saveInterfaceSettings() {
       const hideConfigButton = document.getElementById('hide-config-button');
+      const demoMode = document.getElementById('demo-mode');
       
       if (hideConfigButton) {
         localStorage.setItem('hideConfigButton', hideConfigButton.checked.toString());
-        
-        // Broadcast change to other windows/tabs
-        window.dispatchEvent(new CustomEvent('interfaceSettingsChanged', {
-          detail: { hideConfigButton: hideConfigButton.checked }
-        }));
-        
-        alert('Interface settings saved successfully! Please refresh the Home page to see changes.');
       }
+      if (demoMode) {
+        localStorage.setItem('demoMode', demoMode.checked.toString());
+      }
+
+      this.broadcastAndConfirm(
+        hideConfigButton ? hideConfigButton.checked : false,
+        demoMode ? demoMode.checked : false
+      );
     }
   },
   
@@ -200,6 +228,98 @@ const Settings = {
         currentLogo = stored;
         this.updatePreview(stored);
         this.updateButtonStates(false);
+      }
+    }
+  },
+
+  // ── MSAL Configuration ──────────────────────────────────────────────────
+  msalConfig: {
+    STORAGE_KEY: 'srp_msal_config',
+
+    load() {
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch { return {}; }
+    },
+
+    save(cfg) {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(cfg));
+    },
+
+    init() {
+      const saved = this.load();
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+      setVal('cfg-client-id',  saved.clientId         || '');
+      setVal('cfg-tenant-id',  saved.tenantId         || '');
+      setVal('cfg-site-id',    saved.sharepointSiteId || '');
+      setVal('cfg-list-id',    saved.requestsListId   || '');
+
+      const saveBtn = document.getElementById('save-msal-config');
+      if (saveBtn) saveBtn.addEventListener('click', () => this.handleSave());
+    },
+
+    async handleSave() {
+      const get     = id => (document.getElementById(id) || {}).value?.trim() || '';
+      const clientId = get('cfg-client-id');
+      const tenantId = get('cfg-tenant-id');
+      const msgEl    = document.getElementById('cfg-msal-msg');
+      const saveBtn  = document.getElementById('save-msal-config');
+
+      const showMsg = (text, ok) => {
+        if (!msgEl) return;
+        msgEl.textContent = text;
+        msgEl.className = `mt-3 text-sm ${ok ? 'text-green-600' : 'text-red-600'}`;
+        msgEl.classList.remove('hidden');
+      };
+
+      if (!clientId || !tenantId) {
+        showMsg('Client ID and Tenant ID are required.', false);
+        return;
+      }
+
+      const cfg = {
+        clientId,
+        tenantId,
+        sharepointSiteId: get('cfg-site-id'),
+        requestsListId:   get('cfg-list-id'),
+      };
+      this.save(cfg);
+      if (window.AppConfig) AppConfig.clearCache();
+
+      if (typeof msal === 'undefined') {
+        showMsg('Authentication library not loaded. Please refresh and try again.', false);
+        return;
+      }
+
+      // Build redirect URI — use localhost normalisation to match Azure App Registration
+      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      const redirectUri = isLocal
+        ? `${window.location.protocol}//localhost:${window.location.port}${window.location.pathname}`
+        : `${window.location.origin}${window.location.pathname}`;
+
+      try {
+        showMsg('Configuration saved. Redirecting to Microsoft login…', true);
+        if (saveBtn) saveBtn.disabled = true;
+
+        const instance = new msal.PublicClientApplication({
+          auth: {
+            clientId,
+            authority: `https://login.microsoftonline.com/${tenantId}`,
+            redirectUri,
+          },
+          cache: { cacheLocation: 'sessionStorage', storeAuthStateInCookie: false },
+          system: { allowNativeBroker: false },
+        });
+        await instance.initialize();
+        msalInstance = instance;
+
+        await instance.loginRedirect({ scopes: GRAPH_SCOPES });
+        // Page navigates away — code below will not run
+      } catch (err) {
+        console.error('MSAL login redirect failed:', err);
+        showMsg(`Login failed: ${err.message}`, false);
+        if (saveBtn) saveBtn.disabled = false;
       }
     }
   }
@@ -359,51 +479,45 @@ function updateSidebarLogo() {
 document.addEventListener('DOMContentLoaded', async () => {
   console.log('Settings page loading...');
 
+  // Initialize UI controls immediately — must not be blocked by async MSAL init
+  Settings.interface.init();
+  Settings.logo.init();
+  Settings.msalConfig.init();
+  updateSidebarLogo();
+
+  // Set up auth button event listener
+  const authBtn = document.getElementById('auth-btn');
+  if (authBtn) {
+    authBtn.addEventListener('click', async () => {
+      const action = authBtn.getAttribute('data-action');
+      if (action === 'sign-in') {
+        await msalLogin();
+      } else if (action === 'sign-out') {
+        if (msalInstance) {
+          const logoutRequest = {
+            account: msalInstance.getAllAccounts()[0],
+            postLogoutRedirectUri: window.location.origin + '/html/settings.html'
+          };
+          await msalInstance.logoutRedirect(logoutRequest);
+        }
+      }
+    });
+  }
+
+  // Listen for logo changes from this or other pages
+  window.addEventListener('logoChanged', () => updateSidebarLogo());
+
+  // Initialize MSAL and auth state in the background
   try {
-    // Initialize MSAL with backend configuration
     await initializeMSAL();
-    
-    // Handle MSAL redirect
+
     if (msalInstance) {
       await msalInstance.handleRedirectPromise();
     }
-    
-    // Initialize settings controls (no system config display needed)
-    Settings.interface.init();
-    Settings.logo.init();
-    
-    // Initialize authentication state
+
     await updateAuthState();
-    
-    // Update sidebar logo
-    updateSidebarLogo();
-    
-    // Set up auth button event listener
-    const authBtn = document.getElementById('auth-btn');
-    if (authBtn) {
-      authBtn.addEventListener('click', async () => {
-        const action = authBtn.getAttribute('data-action');
-        if (action === 'sign-in') {
-          await msalLogin();
-        } else if (action === 'sign-out') {
-          if (msalInstance) {
-            const logoutRequest = {
-              account: msalInstance.getAllAccounts()[0],
-              postLogoutRedirectUri: window.location.origin + '/html/settings.html'
-            };
-            await msalInstance.logoutRedirect(logoutRequest);
-          }
-        }
-      });
-    }
-    
-    // Listen for logo changes from this or other pages
-    window.addEventListener('logoChanged', (event) => {
-      updateSidebarLogo();
-    });
-    
   } catch (error) {
-    console.error('Failed to initialize settings page:', error);
+    console.error('Failed to initialize MSAL on settings page:', error);
   }
 });
 

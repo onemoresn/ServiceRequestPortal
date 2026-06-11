@@ -16,6 +16,7 @@
   <!-- Navigation Highlighting -->
   <script src="../js/navigation.js"></script>
   <!-- Settings Utilities -->
+  <script src="../js/settings-utils.js"></script>
 
 </head>
 <body class="bg-gray-100 text-gray-900">
@@ -87,6 +88,47 @@
 
         <!-- Main Content -->
         <main class="px-8 py-6 space-y-6">
+
+          <!-- MSAL Configuration -->
+          <div class="bg-white rounded-lg shadow-sm ring-1 ring-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200">
+              <h2 class="text-lg font-medium text-gray-900">Microsoft Authentication (MSAL)</h2>
+              <p class="mt-1 text-sm text-gray-600">Azure AD app registration details used to authenticate users and connect to SharePoint</p>
+            </div>
+            <div class="px-6 py-6">
+              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <label for="cfg-client-id" class="block text-sm font-medium text-gray-900">Client ID <span class="text-red-500">*</span></label>
+                  <input id="cfg-client-id" type="text" autocomplete="off"
+                    class="mt-1 w-full rounded-md border-0 bg-gray-100 text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+                </div>
+                <div>
+                  <label for="cfg-tenant-id" class="block text-sm font-medium text-gray-900">Tenant ID <span class="text-red-500">*</span></label>
+                  <input id="cfg-tenant-id" type="text" autocomplete="off"
+                    class="mt-1 w-full rounded-md border-0 bg-gray-100 text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+                </div>
+                <div>
+                  <label for="cfg-site-id" class="block text-sm font-medium text-gray-900">SharePoint Site ID</label>
+                  <input id="cfg-site-id" type="text" autocomplete="off"
+                    class="mt-1 w-full rounded-md border-0 bg-gray-100 text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="site-id from Graph API">
+                </div>
+                <div>
+                  <label for="cfg-list-id" class="block text-sm font-medium text-gray-900">SharePoint List ID</label>
+                  <input id="cfg-list-id" type="text" autocomplete="off"
+                    class="mt-1 w-full rounded-md border-0 bg-gray-100 text-gray-900 ring-1 ring-inset ring-gray-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="list-id GUID">
+                </div>
+              </div>
+              <p id="cfg-msal-msg" class="mt-3 hidden text-sm"></p>
+              <div class="mt-5 flex justify-end">
+                <button id="save-msal-config" class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save Configuration</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Interface Settings -->
           <div class="bg-white rounded-lg shadow-sm ring-1 ring-gray-200">
             <div class="px-6 py-4 border-b border-gray-200">
@@ -107,7 +149,20 @@
                     </label>
                   </div>
                 </div>
-                <div class="pt-4 flex justify-end gap-3">
+                <div class="border-t border-gray-100 pt-4">
+                  <div class="mb-3">
+                    <label for="demo-mode" class="block text-sm font-medium text-gray-900">Demo Sample Data</label>
+                    <p class="mt-1 text-xs text-gray-600">Populate Requests and Dashboard with sample data to preview the application without a SharePoint connection</p>
+                  </div>
+                  <div class="flex items-center">
+                    <label class="relative inline-flex cursor-pointer items-center">
+                      <input type="checkbox" id="demo-mode" class="sr-only peer">
+                      <div class="relative h-6 w-11 rounded-full bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 peer-checked:bg-blue-600 before:absolute before:left-1 before:top-1 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-all before:content-[''] peer-checked:before:translate-x-full peer-checked:before:border-white"></div>
+                    </label>
+                  </div>
+                </div>
+                <div class="pt-4 flex justify-end gap-3 items-center">
+                  <span id="interface-save-msg" class="hidden text-sm text-green-600"></span>
                   <button type="button" id="save-interface" class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save Interface Settings</button>
                 </div>
               </div>

@@ -27,20 +27,25 @@ const AppConfig = {
       return this._loading;
     }
 
-    // Start loading
-    this._loading = this._fetchConfig();
-    
-    try {
-      this._config = await this._loading;
-      this._loading = null;
-      this._loadAttempts = 0;
-      console.log('✅ Configuration loaded successfully');
+    // Check localStorage first
+    const local = this._loadFromLocalStorage();
+    if (local) {
+      this._config = local;
+      console.log('✅ Configuration loaded from localStorage');
+      // Refresh from backend in the background only when a backend is likely present
+      // (i.e. same origin, not a static file dev server on a different port)
+      const sameOrigin = window.location.origin === this.API_BASE_URL;
+      if (sameOrigin) {
+        this._fetchConfig().then(remote => {
+          this._config = remote;
+          console.log('✅ Configuration refreshed from backend');
+        }).catch(() => { /* backend unavailable — localStorage copy is fine */ });
+      }
       return this._config;
-    } catch (error) {
-      this._loading = null;
-      console.error('❌ Failed to load configuration:', error);
-      throw error;
     }
+
+    // No config stored yet — user needs to configure the app in Settings
+    throw new Error('Not configured');
   },
 
   /**
@@ -91,6 +96,26 @@ const AppConfig = {
   },
 
   /**
+   * Load configuration from localStorage (fallback when backend is unavailable)
+   * @private
+   */
+  _loadFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem('srp_msal_config');
+      if (!raw) return null;
+      const local = JSON.parse(raw);
+      if (!local.clientId || !local.tenantId) return null;
+      return {
+        msalClientId:     local.clientId,
+        msalTenantId:     local.tenantId,
+        sharepointSiteId: local.sharepointSiteId || '',
+        requestsListId:   local.requestsListId   || '',
+        adminListId:      local.adminListId       || '',
+      };
+    } catch { return null; }
+  },
+
+  /**
    * Get a specific configuration value
    * @param {string} key - Configuration key to retrieve
    * @returns {Promise<any>} Configuration value
@@ -129,7 +154,6 @@ const AppConfig = {
     // Determine redirect URI based on environment
     const getRedirectUri = () => {
       const currentOrigin = window.location.origin;
-      const currentPath = window.location.pathname;
       
       // For local development - use localhost format for Azure AD compatibility
       if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
@@ -138,8 +162,9 @@ const AppConfig = {
         return `${protocol}//localhost:${port}/html/index.html`;
       }
       
-      // For production
-      return `${currentOrigin}${currentPath}`;
+      // For production - use root path
+      // Azure AD redirect URIs should be registered as: https://yourdomain.com/
+      return `${currentOrigin}/`;
     };
 
     return {
@@ -250,8 +275,7 @@ AppConfig.cleanupOldConfig();
 // Make AppConfig globally available
 window.AppConfig = AppConfig;
 
-// Pre-load configuration when script loads
-AppConfig.load().catch(error => {
-  console.error('Initial configuration load failed:', error);
-  AppConfig.showConfigError(error);
-});
+// Pre-load configuration only if the user has already configured the app
+if (AppConfig._loadFromLocalStorage()) {
+  AppConfig.load().catch(() => { /* silent — not configured yet */ });
+}

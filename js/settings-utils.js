@@ -54,6 +54,32 @@
     }
   };
 
+  // Config button visibility functionality
+  const ConfigButton = {
+    init() {
+      this.applyVisibility();
+
+      // React to changes saved from the settings page (same tab)
+      window.addEventListener('interfaceSettingsChanged', () => {
+        this.applyVisibility();
+      });
+
+      // React to changes saved from another tab
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'hideConfigButton') {
+          this.applyVisibility();
+        }
+      });
+    },
+
+    applyVisibility() {
+      const btn = document.getElementById('config-btn');
+      if (!btn) return;
+      const isHidden = localStorage.getItem('hideConfigButton') === 'true';
+      btn.classList.toggle('hidden', isHidden);
+    }
+  };
+
   // Logo functionality
   const Logo = {
     init() {
@@ -94,6 +120,7 @@
   function initialize() {
     DarkMode.init();
     Logo.init();
+    ConfigButton.init();
   }
 
   // Only initialize when DOM is ready - remove immediate call
@@ -107,7 +134,8 @@
   // Export utilities to global scope for debugging
   window.SettingsUtils = {
     DarkMode,
-    Logo
+    Logo,
+    ConfigButton
   };
 
 })();

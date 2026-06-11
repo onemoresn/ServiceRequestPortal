@@ -32,18 +32,20 @@ async function loadConfiguration() {
     config.siteId = apiConfig.sharepointSiteId;
     config.listId = apiConfig.requestsListId;
     config.adminListId = apiConfig.adminListId || '';
-    
-    console.log('✅ Configuration loaded securely from backend');
+    console.log('✅ Configuration loaded');
     return true;
   } catch (error) {
-    console.error('❌ Failed to load configuration:', error);
+    if (error.message !== 'Not configured') {
+      console.error('❌ Failed to load configuration:', error);
+    }
     return false;
   }
 }
 
 // Function to validate if required configuration is present
-async function isConfigurationValid() {
-  return await AppConfig.isConfigured();
+// Synchronous check using locally cached config values (populated by loadConfiguration)
+function isConfigurationValid() {
+  return !!(config.clientId && config.tenantId);
 }
 
 // Validate config values
@@ -115,9 +117,16 @@ let graphCtx = { siteId: null, listId: null };
 let REMOTE_ROWS = null; // set when Graph data loaded
 let TIMELINE_FIELD_NAME = null; // Cache the actual internal field name for ResponseTimeline
 const seedRows = [
-  { id: 'ID1001', date: '2025-11-01', subject: 'Printer issue', requested: 'Alice', assigned: 'Nick', status: 'Open' },
-  { id: 'ID1002', date: '2025-11-05', subject: 'Network outage', requested: 'Bob', assigned: 'Olivia', status: 'In Progress' },
-  { id: 'ID1003', date: '2025-11-15', subject: 'Laptop replacement', requested: 'Carol', assigned: 'Sam', status: 'Closed' },
+  { id: 'ID1001', date: '2026-01-08', subject: 'Printer Setup', category: 'Administrative Support', task: 'IT Support', requested: 'Alice Johnson', assigned: 'Nick Torres', status: 'Closed', description: 'New printer needs to be configured in Room 204.', comment: '', timeline: [] },
+  { id: 'ID1002', date: '2026-01-14', subject: 'Travel Authorization Request', category: 'Travel & Transportation', task: 'Submitting a travel authorization/voucher', requested: 'Bob Williams', assigned: 'Olivia Chen', status: 'In Progress', description: 'Travel auth needed for conference in Chicago, Feb 20–22.', comment: '', timeline: [] },
+  { id: 'ID1003', date: '2026-01-22', subject: 'Laptop Replacement', category: 'Administrative Support', task: 'IT Support', requested: 'Carol Davis', assigned: 'Sam Patel', status: 'Open', description: 'Screen cracked, unable to work. Need urgent replacement.', comment: '', timeline: [] },
+  { id: 'ID1004', date: '2026-02-03', subject: 'Q2 Budget Reallocation', category: 'Budget & Payroll', task: 'Budget formulation', requested: 'David Lee', assigned: 'Sam Patel', status: 'Open', description: 'Requesting $15k reallocation from training to equipment.', comment: '', timeline: [] },
+  { id: 'ID1005', date: '2026-02-10', subject: 'New Employee Onboarding', category: 'Human Resources & Staffing', task: 'Onboarding/Offboarding/Contractors', requested: 'Emma Brown', assigned: 'Nick Torres', status: 'In Progress', description: 'New hire starting March 3. Need accounts, badge, and workstation.', comment: '', timeline: [] },
+  { id: 'ID1006', date: '2026-02-18', subject: 'Interagency Agreement', category: 'Procurement & Acquisitions', task: 'Executing an interagency agreement', requested: 'Frank Harris', assigned: 'Olivia Chen', status: 'Closed', description: 'IAA with DOT for shared data services.', comment: 'Agreement executed and on file.', timeline: [] },
+  { id: 'ID1007', date: '2026-03-01', subject: 'Employee Reimbursement', category: 'Financial Management', task: 'Requesting an employee reimbursement', requested: 'Grace Kim', assigned: 'Sam Patel', status: 'Open', description: 'Reimbursement for $320 office supplies purchased out-of-pocket.', comment: '', timeline: [] },
+  { id: 'ID1008', date: '2026-03-07', subject: 'Transit Benefits Enrollment', category: 'Travel & Transportation', task: 'Transit Benefits', requested: 'Henry Scott', assigned: '', status: 'Open', description: 'New employee requesting transit benefit enrollment.', comment: '', timeline: [] },
+  { id: 'ID1009', date: '2026-03-12', subject: 'Special Act Award Request', category: 'Human Resources & Staffing', task: 'Issuing special act awards for my staff', requested: 'Irene Walsh', assigned: 'Nick Torres', status: 'In Progress', description: 'Recognizing team for exceptional performance on Q1 deliverable.', comment: '', timeline: [] },
+  { id: 'ID1010', date: '2026-03-20', subject: 'Micropurchase — Office Supplies', category: 'Procurement & Acquisitions', task: 'Executing a micropurchase (under $15k)', requested: 'James Park', assigned: 'Olivia Chen', status: 'Closed', description: 'Purchasing ergonomic chairs for 4 workstations, total $2,400.', comment: 'Purchase completed and delivered.', timeline: [] },
 ];
 
 // Sorting state
@@ -819,6 +828,11 @@ function populateFilterDropdowns() {
 }
 
 function allRows() {
+  // If demo mode is enabled, return demo seed rows
+  if (localStorage.getItem('demoMode') === 'true') {
+    return seedRows.map(r => ({ ...r }));
+  }
+  
   // If configuration is invalid, return only localStorage data
   if (!isConfigurationValid()) {
     console.log('Configuration invalid - returning localStorage data only');
@@ -837,16 +851,13 @@ function allRows() {
 }
 
 function renderTable() {
-  // Check configuration and show/hide warning
+  // Check configuration and show/hide warning (hidden when demo mode is active)
   const configWarning = document.getElementById('config-warning');
-  if (!isConfigurationValid()) {
-    if (configWarning) {
-      configWarning.classList.remove('hidden');
-    }
+  const isDemo = localStorage.getItem('demoMode') === 'true';
+  if (!isDemo && !isConfigurationValid()) {
+    if (configWarning) configWarning.classList.remove('hidden');
   } else {
-    if (configWarning) {
-      configWarning.classList.add('hidden');
-    }
+    if (configWarning) configWarning.classList.add('hidden');
   }
   
   // Update filter dropdowns with current data
@@ -1802,7 +1813,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   // Initialize sidebar logo
   updateSidebarLogo();
-  
+
+  // Render table immediately with whatever is available (demo data, localStorage, etc.)
+  // so the page is responsive before the async MSAL/config init completes
+  renderTable();
+
   try {
     // Initialize autocomplete if the element exists
     initializeAutocomplete();
@@ -1869,9 +1884,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     console.log('Configuration changed, reloading data...', event.detail);
     await loadConfiguration();
-    // Re-initialize data with new configuration
     initData();
   });
-  
+
+  // Re-render immediately when demo mode is toggled from Settings (same tab)
+  window.addEventListener('interfaceSettingsChanged', () => {
+    renderTable();
+  });
+
+  // Re-render when demo mode is toggled from another tab
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'demoMode') renderTable();
+  });
+
   // Note: Redirect handling is done above, before configuration change listener
 });

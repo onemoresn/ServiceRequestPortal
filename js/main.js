@@ -35,82 +35,6 @@
  *    These optimizations will minimize prompts where organizationally allowed.
  */
 
-// Configuration access functionality
-const SETTINGS_PASSWORD = 'EDSR';
-
-function initConfigurationAccess() {
-  const configIcon = document.getElementById('config-icon');
-  
-  // Check if configuration button should be hidden
-  const hideConfigButton = localStorage.getItem('hideConfigButton') === 'true';
-  if (hideConfigButton) {
-    if (configIcon) {
-      configIcon.style.display = 'none';
-    }
-    return; // Don't initialize event handlers if button is hidden
-  }
-  
-  const configModal = document.getElementById('config-modal-overlay');
-  const configForm = document.getElementById('config-password-form');
-  const configPassword = document.getElementById('config-password');
-  const configError = document.getElementById('config-error-message');
-  const configClose = document.getElementById('config-modal-close');
-  const configCancel = document.getElementById('config-cancel');
-  
-  if (configIcon) {
-    configIcon.addEventListener('click', () => {
-      configModal.classList.remove('hidden');
-      configPassword.value = '';
-      configError.classList.add('hidden');
-      configPassword.focus();
-    });
-  }
-  
-  // Close modal handlers
-  if (configClose) {
-    configClose.addEventListener('click', () => {
-      configModal.classList.add('hidden');
-    });
-  }
-  
-  if (configCancel) {
-    configCancel.addEventListener('click', () => {
-      configModal.classList.add('hidden');
-    });
-  }
-  
-  // Password form submission
-  if (configForm) {
-    configForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      
-      if (configPassword.value === SETTINGS_PASSWORD) {
-        // Correct password - navigate to settings
-        window.location.href = 'settings.html';
-      } else {
-        // Incorrect password - show error
-        configError.classList.remove('hidden');
-        configPassword.value = '';
-        configPassword.focus();
-      }
-    });
-  }
-  
-  // Close modal on escape key
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !configModal.classList.contains('hidden')) {
-      configModal.classList.add('hidden');
-    }
-  });
-  
-  // Close modal on background click
-  configModal?.addEventListener('click', (e) => {
-    if (e.target === configModal) {
-      configModal.classList.add('hidden');
-    }
-  });
-}
-
 // Configuration is now loaded from AppConfig (config.js)
 // No longer using localStorage for sensitive data
 const config = {
@@ -121,27 +45,72 @@ const config = {
   adminListId: ''
 };
 
-// Load configuration from secure backend API
+// ── Setup wizard helpers ────────────────────────────────────────────────────
+const SRP_SETUP_KEY = 'srp_setup_done';
+const SRP_CFG_KEY   = 'srp_msal_config';
+
+function srpLoadLocalConfig() {
+  try {
+    const raw = localStorage.getItem(SRP_CFG_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+async function checkFirstTimeSetup() {
+  if (localStorage.getItem(SRP_SETUP_KEY) === 'true') return; // already done
+
+  const overlay = document.getElementById('setup-overlay');
+  if (!overlay) return;
+
+  overlay.classList.remove('hidden');
+
+  document.getElementById('setup-dismiss')?.addEventListener('click', () => {
+    localStorage.setItem(SRP_SETUP_KEY, 'true');
+    overlay.classList.add('hidden');
+  });
+}
+
+// ── Load configuration (backend → localStorage fallback) ────────────────────
 async function loadConfiguration() {
   try {
     const apiConfig = await AppConfig.load();
-    config.clientId = apiConfig.msalClientId;
-    config.tenantId = apiConfig.msalTenantId;
-    config.siteId = apiConfig.sharepointSiteId;
-    config.listId = apiConfig.requestsListId;
+    config.clientId    = apiConfig.msalClientId;
+    config.tenantId    = apiConfig.msalTenantId;
+    config.siteId      = apiConfig.sharepointSiteId;
+    config.listId      = apiConfig.requestsListId;
     config.adminListId = apiConfig.adminListId || '';
-    
-    console.log('✅ Configuration loaded securely from backend');
+    console.log('✅ Configuration loaded from backend');
     return true;
   } catch (error) {
+    // Fall back to localStorage config saved during setup / settings page
+    const local = srpLoadLocalConfig();
+    if (local && local.clientId && local.tenantId) {
+      config.clientId    = local.clientId;
+      config.tenantId    = local.tenantId;
+      config.siteId      = local.sharepointSiteId || '';
+      config.listId      = local.requestsListId   || '';
+      // Populate AppConfig cache so isConfigured() / getMsalConfig() don't
+      // retry the dead backend on subsequent calls
+      AppConfig._config = {
+        msalClientId:     local.clientId,
+        msalTenantId:     local.tenantId,
+        sharepointSiteId: local.sharepointSiteId || '',
+        requestsListId:   local.requestsListId   || '',
+        adminListId:      local.adminListId       || '',
+      };
+      console.log('✅ Configuration loaded from localStorage');
+      return true;
+    }
     console.error('❌ Failed to load configuration:', error);
-    AppConfig.showConfigError(error);
+    // Don't show the persistent error banner — config may just not be set up yet
     return false;
   }
 }
 
 // Function to validate if required configuration is present
+// Uses the local config object to avoid redundant network calls
 async function isConfigurationValid() {
+  if (config.clientId && config.tenantId) return true;
   return await AppConfig.isConfigured();
 }
 
@@ -732,7 +701,11 @@ const taskOptions = {
 document.addEventListener('DOMContentLoaded', async () => {
   console.log('DOM loaded, initializing all components...');
   console.log('Current URL:', window.location.href);
-  
+
+  // Show first-time setup wizard if not yet configured
+  await checkFirstTimeSetup();
+  if (localStorage.getItem(SRP_SETUP_KEY) !== 'true') return; // wizard is open
+
   // Initialize MSAL with secure configuration from backend
   await initializeMsal();
   
@@ -814,38 +787,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 3. Initialize other components
   initializeAdminManagement();
   
-  // 4. Load admin users for email notifications (background load)
-  if (config.adminListId && msalInstance) {
-    loadAdminUsers().catch(err => console.warn('Failed to load admin users:', err));
-  }
-  
-  // 5. Initialize configuration access
-  initConfigurationAccess();
+  // 4. Note: Admin users will be loaded after successful sign-in
+  // (see handleRedirectPromise and msalLogin functions)
   
   // 5. Initialize configuration UI
   updateConfigurationUI();
-  
-  // 6. Setup configuration access button in error message
-  const configAccessBtn = document.getElementById('config-access-btn');
-  if (configAccessBtn) {
-    configAccessBtn.addEventListener('click', () => {
-      // Show the configuration modal
-      const configModal = document.getElementById('config-modal-overlay');
-      if (configModal) {
-        configModal.classList.remove('hidden');
-        const configPassword = document.getElementById('config-password');
-        if (configPassword) {
-          configPassword.focus();
-        }
-      }
-    });
-  }
-  
-  // Listen for interface settings changes
-  window.addEventListener('interfaceSettingsChanged', (event) => {
-    // Re-initialize configuration access to apply visibility changes
-    initConfigurationAccess();
-  });
   
   // Listen for configuration changes from Settings page
   window.addEventListener('configurationChanged', (event) => {
@@ -1018,6 +964,11 @@ async function updateAuthState() {
     
     console.log('Sign in button onclick handler set');
   }
+  
+  // Dispatch event to notify components (like AI bot) about auth state change
+  window.dispatchEvent(new CustomEvent('authStateChanged', { 
+    detail: { isAuthenticated: isSignedIn } 
+  }));
 }
 
 // Initialize authentication state
@@ -1459,6 +1410,15 @@ async function loadAdminUsers() {
   try {
     if (!msalInstance) {
       throw new Error('Microsoft 365 authentication is required for admin user management');
+    }
+    
+    // Check if user is signed in before attempting to load admin users
+    const accounts = msalInstance.getAllAccounts();
+    if (accounts.length === 0) {
+      console.log('No user signed in - skipping admin users load');
+      adminUsers = [];
+      loadingDiv.classList.add('hidden');
+      return;
     }
     
     const token = await acquireToken();

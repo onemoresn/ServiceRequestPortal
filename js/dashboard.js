@@ -18,11 +18,12 @@ async function loadConfiguration() {
     config.siteId = apiConfig.sharepointSiteId;
     config.listId = apiConfig.requestsListId;
     config.adminListId = apiConfig.adminListId || '';
-    
-    console.log('✅ Configuration loaded securely from backend');
+    console.log('✅ Configuration loaded');
     return true;
   } catch (error) {
-    console.error('❌ Failed to load configuration:', error);
+    if (error.message !== 'Not configured') {
+      console.error('❌ Failed to load configuration:', error);
+    }
     return false;
   }
 }
@@ -91,9 +92,16 @@ const DELETED_KEY = 'srs_deleted_ids';
 
 // Seed data for fallback - same structure as admin.js
 const seedRows = [
-  { id: '#1001', date: '2025-11-01', subject: 'Printer issue', requested: 'Sidney Murrish', assigned: 'Daffy Duck', status: 'New' },
-  { id: '#1002', date: '2025-11-05', subject: 'Network outage', requested: 'Sidney Murrish', assigned: 'Daffy Duck', status: 'Pending' },
-  { id: '#1003', date: '2025-11-15', subject: 'Laptop replacement', requested: 'Sidney Murrish', assigned: 'Daffy Duck', status: 'Complete' },
+  { id: '#1001', date: '2026-01-08', subject: 'Printer Setup', requested: 'Alice Johnson', assigned: 'Nick Torres', status: 'Complete' },
+  { id: '#1002', date: '2026-01-14', subject: 'Travel Authorization Request', requested: 'Bob Williams', assigned: 'Olivia Chen', status: 'Pending' },
+  { id: '#1003', date: '2026-01-22', subject: 'Laptop Replacement', requested: 'Carol Davis', assigned: 'Sam Patel', status: 'New' },
+  { id: '#1004', date: '2026-02-03', subject: 'Q2 Budget Reallocation', requested: 'David Lee', assigned: 'Sam Patel', status: 'New' },
+  { id: '#1005', date: '2026-02-10', subject: 'New Employee Onboarding', requested: 'Emma Brown', assigned: 'Nick Torres', status: 'Pending' },
+  { id: '#1006', date: '2026-02-18', subject: 'Interagency Agreement', requested: 'Frank Harris', assigned: 'Olivia Chen', status: 'Complete' },
+  { id: '#1007', date: '2026-03-01', subject: 'Employee Reimbursement', requested: 'Grace Kim', assigned: 'Sam Patel', status: 'New' },
+  { id: '#1008', date: '2026-03-07', subject: 'Transit Benefits Enrollment', requested: 'Henry Scott', assigned: '', status: 'New' },
+  { id: '#1009', date: '2026-03-12', subject: 'Special Act Award Request', requested: 'Irene Walsh', assigned: 'Nick Torres', status: 'Pending' },
+  { id: '#1010', date: '2026-03-20', subject: 'Micropurchase — Office Supplies', requested: 'James Park', assigned: 'Olivia Chen', status: 'Complete' },
 ];
 
 // Helper functions from admin.js
@@ -323,6 +331,10 @@ async function resolveAdminSiteAndList(token) {
 
 // Get all data rows
 function allRows() {
+  // If demo mode is enabled, return demo seed rows
+  if (localStorage.getItem('demoMode') === 'true') {
+    return seedRows.map(r => ({ ...r }));
+  }
   if (Array.isArray(REMOTE_ROWS) && REMOTE_ROWS.length) return REMOTE_ROWS;
   const map = new Map();
   for (const r of seedRows) map.set(r.id, { ...r });
@@ -669,35 +681,64 @@ function downloadDashboardPDF() {
   const authBtn = document.getElementById('auth-btn');
   const userProfile = document.getElementById('user-profile');
   const newTicketBtn = document.querySelector('.actions .btn-primary');
+  const sidebar = document.querySelector('aside');
   
-  const elementsToHide = [downloadPdfBtn, downloadCsvBtn, authBtn, userProfile, newTicketBtn].filter(el => el);
+  const elementsToHide = [downloadPdfBtn, downloadCsvBtn, authBtn, userProfile, newTicketBtn, sidebar].filter(el => el);
   
   // Hide elements
   elementsToHide.forEach(el => {
-    el.style.visibility = 'hidden';
+    if (el) el.style.display = 'none';
   });
   
   const content = document.querySelector('.container');
+  
+  // Store original styles
+  const originalMaxWidth = content.style.maxWidth;
+  const originalWidth = content.style.width;
+  
+  // Set container to full width for better PDF rendering
+  content.style.maxWidth = '100%';
+  content.style.width = '1400px';
+  
   const opt = {
-    margin: [0.4, 0.4, 0.4, 0.4],
+    margin: [0.5, 0.5, 0.5, 0.5],
     filename: `Dashboard_${new Date().toISOString().split('T')[0]}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 1.5, useCORS: true, logging: false, width: 1400, windowWidth: 1400 },
-    jsPDF: { unit: 'in', format: 'letter', orientation: 'landscape' },
-    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    image: { type: 'jpeg', quality: 0.95 },
+    html2canvas: { 
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      letterRendering: true,
+      allowTaint: false,
+      removeContainer: false
+    },
+    jsPDF: { 
+      unit: 'pt', 
+      format: 'a4', 
+      orientation: 'landscape',
+      compress: true
+    },
+    pagebreak: { 
+      mode: ['avoid-all', 'css', 'legacy'],
+      avoid: ['tr', 'canvas']
+    }
   };
   
   html2pdf().set(opt).from(content).save().then(() => {
-    // Restore buttons visibility after PDF generation
+    // Restore original styles and visibility
+    content.style.maxWidth = originalMaxWidth;
+    content.style.width = originalWidth;
     elementsToHide.forEach(el => {
-      el.style.visibility = 'visible';
+      if (el) el.style.display = '';
     });
   }).catch(error => {
     console.error('PDF generation failed:', error);
     alert('Failed to generate PDF. Please try again.');
-    // Restore buttons even on error
+    // Restore original styles and visibility even on error
+    content.style.maxWidth = originalMaxWidth;
+    content.style.width = originalWidth;
     elementsToHide.forEach(el => {
-      el.style.visibility = 'visible';
+      if (el) el.style.display = '';
     });
   });
 }
@@ -832,16 +873,33 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initialize authentication state
   updateAuthState();
   
-  // Check configuration status and show warning if incomplete
+  // Check configuration status and show warning if incomplete (hidden when demo mode is active)
   const configStatus = document.getElementById('config-status');
   if (configStatus) {
-    const hasValidConfig = config?.clientId && config?.tenantId && config?.adminListId;
-    if (!hasValidConfig) {
-      configStatus.classList.remove('hidden');
-    } else {
-      configStatus.classList.add('hidden');
-    }
+    const isDemo = localStorage.getItem('demoMode') === 'true';
+    const hasValidConfig = isDemo || (config?.clientId && config?.tenantId && config?.adminListId);
+    configStatus.classList.toggle('hidden', hasValidConfig);
   }
+
+  // Re-render immediately when demo mode is toggled from Settings (same tab)
+  window.addEventListener('interfaceSettingsChanged', () => {
+    updateDashboard();
+    if (configStatus) {
+      const isDemo = localStorage.getItem('demoMode') === 'true';
+      configStatus.classList.toggle('hidden', isDemo || !!(config?.clientId && config?.tenantId));
+    }
+  });
+
+  // Re-render when demo mode is toggled from another tab
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'demoMode') {
+      updateDashboard();
+      if (configStatus) {
+        const isDemo = localStorage.getItem('demoMode') === 'true';
+        configStatus.classList.toggle('hidden', isDemo || !!(config?.clientId && config?.tenantId));
+      }
+    }
+  });
   
   // Update sidebar logo - safe function call
   if (typeof updateSidebarLogo === 'function') {
